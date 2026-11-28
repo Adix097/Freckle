@@ -55,11 +55,11 @@ export default function LibraryView() {
         </button>
         <div className="mb-5 flex items-end gap-5">
           {open === "liked" ? (
-            <LikedArt className="size-36" />
+            <LikedArt className="size-28 min-[900px]:size-36" />
           ) : (
             <Cover
               src={songs[0]?.cover ?? null}
-              className="size-36 rounded-2xl"
+              className="size-28 min-[900px]:size-36 rounded-2xl"
             />
           )}
           <div>

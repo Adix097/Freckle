@@ -37,11 +37,14 @@ export default function AlbumView({ release, onBack }: Props) {
       >
         ‹ Back
       </button>
-      <div className="mb-5 flex items-end gap-5">
-        <Cover src={release.cover} className="size-40 rounded-2xl" />
+      <div className="mb-5 flex items-end gap-4 min-[900px]:gap-5">
+        <Cover
+          src={release.cover}
+          className="size-28 shrink-0 rounded-2xl min-[900px]:size-40"
+        />
         <div className="min-w-0">
           <div className="text-xs text-smoke">{release.kind}</div>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight min-[900px]:text-3xl">
             {release.title}
           </h1>
           <div className="text-sm text-smoke">

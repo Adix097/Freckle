@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { usePlayer, useSearch } from "./store";
 import { useDiscovery } from "./discovery";
+import { useMobile } from "./useMobile";
 import type { Release } from "./types";
 import SongRow, { Cover } from "./components/SongRow";
+import { SearchIcon } from "./components/icons";
 
 export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
   const {
@@ -22,7 +24,7 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
   }, [loadReleases, loadRecent]);
 
   return (
-    <div className="pt-4">
+    <div className="pt-2 min-[900px]:pt-4">
       <h2 className="mb-3 flex items-baseline gap-3 font-display text-lg font-semibold tracking-tight">
         New releases{" "}
         <span className="font-sans text-xs font-normal text-smoke">
@@ -33,12 +35,12 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
       {releasesError && (
         <p className="wrap-break-word text-smoke">{releasesError}</p>
       )}
-      <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
+      <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 scrollbar-none min-[900px]:mx-0 min-[900px]:px-0">
         {releases.map((r) => (
           <button
             key={r.browseId}
             onClick={() => onOpen(r)}
-            className="w-44 shrink-0 text-left"
+            className="w-36 shrink-0 text-left min-[900px]:w-44"
           >
             <div className="relative">
               <Cover
@@ -63,7 +65,7 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
       {recent.length === 0 ? (
         <p className="text-smoke">Songs you play will show up here.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4">
+        <div className="grid grid-cols-1 gap-x-4 min-[900px]:grid-cols-2">
           {recent.map((s) => (
             <SongRow
               key={s.id}
@@ -96,19 +98,33 @@ const GENRES = [
 ];
 
 export function Dig() {
+  const mobile = useMobile();
   const { results, loading, error, query, setQuery, run } = useSearch();
   const { queue, index, play } = usePlayer();
   const current = queue[index]?.id;
-  const idle = !loading && !error && results.length === 0 && !query;
+  const idle = !loading && !error && results.length === 0;
 
   return (
-    <div className="pt-4">
+    <div className="pt-2 min-[900px]:pt-4">
+      {mobile && (
+        <label className="mb-4 flex items-center gap-2 rounded-full bg-graphite px-4 py-3 text-smoke focus-within:text-bone">
+          <SearchIcon className="size-4" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && run()}
+            enterKeyHint="search"
+            placeholder="Songs, artists"
+            className="w-full bg-transparent text-bone outline-none placeholder:text-smoke"
+          />
+        </label>
+      )}
       {idle ? (
         <>
           <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">
             Browse genres
           </h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
+          <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
             {GENRES.map((g) => (
               <button
                 key={g}
@@ -140,9 +156,6 @@ export function Dig() {
       )}
       {loading && <p className="text-smoke">Searching…</p>}
       {error && <p className="wrap-break-word text-smoke">{error}</p>}
-      {!loading && !error && !idle && results.length === 0 && (
-        <p className="text-smoke">No matches. Try another artist or song.</p>
-      )}
       {results.map((s) => (
         <SongRow
           key={s.id}

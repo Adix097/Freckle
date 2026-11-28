@@ -75,7 +75,7 @@ export default function SongRow({
         </button>
       )}
       {showTime && (
-        <span className="w-10 text-right text-xs text-smoke">
+        <span className="hidden w-10 text-right text-xs text-smoke min-[900px]:block">
           {fmt(song.duration)}
         </span>
       )}
