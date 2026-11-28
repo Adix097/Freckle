@@ -17,6 +17,18 @@ val tauriProperties = Properties().apply {
 android {
     compileSdk = 37
     namespace = "com.freckle.app"
+    signingConfigs {
+        create("release") {
+            val f = rootProject.file("keystore.properties")
+            if (f.exists()) {
+                val p = Properties().apply { f.inputStream().use { load(it) } }
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("password")
+                storeFile = file(p.getProperty("storeFile"))
+                storePassword = p.getProperty("password")
+            }
+        }
+    }
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.freckle.app"
@@ -39,8 +51,9 @@ android {
             }
         }
         getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
-               enable = true
+               enable = false
             }
             proguardFiles(
                 *fileTree(".") {
