@@ -45,6 +45,11 @@ class AckArgs {
     var upTo: Long = 0
 }
 
+@InvokeArg
+class ModeArgs {
+    var mode: Int = 0
+}
+
 @TauriPlugin
 class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     private var controller: MediaController? = null
@@ -216,6 +221,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
                 r.put("duration", if (c.duration == C.TIME_UNSET) 0L else c.duration)
                 r.put("index", c.currentMediaItemIndex)
                 r.put("count", c.mediaItemCount)
+        r.put("repeat", c.repeatMode)
                 r.put("error", lastError)
                 invoke.resolve(r)
             }
@@ -248,6 +254,43 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
                 )
                 invoke.resolve(r)
             }
+
+    @Command
+    fun setRepeat(invoke: Invoke) {
+        val a = invoke.parseArgs(ModeArgs::class.java)
+        withC(invoke) { c ->
+            c.repeatMode = a.mode.coerceIn(0, 2)
+            invoke.resolve()
+        }
+    }
+
+    @Command
+    fun reorder(invoke: Invoke) {
+        val a = invoke.parseArgs(QueueArgs::class.java)
+        withC(invoke) { c ->
+            val list = parse(a.items)
+            if (list.isEmpty()) {
+                invoke.resolve()
+                return@withC
+            }
+            val idx = a.index.coerceIn(0, list.size - 1)
+            val cur = c.currentMediaItemIndex
+            if (c.mediaItemCount == 0 || cur < 0 || c.getMediaItemAt(cur).mediaId != list[idx].mediaId) {
+                val was = c.playWhenReady
+                c.setMediaItems(list, idx, 0)
+                if (was) {
+                    c.prepare()
+                    c.play()
+                }
+            } else {
+                if (cur + 1 < c.mediaItemCount) c.removeMediaItems(cur + 1, c.mediaItemCount)
+                if (cur > 0) c.removeMediaItems(0, cur)
+                if (idx > 0) c.addMediaItems(0, list.subList(0, idx))
+                if (idx + 1 < list.size) c.addMediaItems(list.subList(idx + 1, list.size))
+            }
+            invoke.resolve()
+        }
+    }
 
     @Command
     fun peekHistory(invoke: Invoke) {
