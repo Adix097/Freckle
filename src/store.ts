@@ -10,8 +10,11 @@ const isAndroid = /Android/i.test(navigator.userAgent);
 const native = (cmd: string, args?: object) =>
   invoke<any>("plugin:player|call", { cmd, args });
 
+export type Repeat = "off" | "one" | "all";
+
 type Player = {
   queue: Song[];
+  original: Song[];
   index: number;
   playing: boolean;
   loading: boolean;
@@ -19,6 +22,8 @@ type Player = {
   time: number;
   duration: number;
   volume: number;
+  shuffle: boolean;
+  repeat: Repeat;
   play: (song: Song, list?: Song[]) => void;
   jump: (i: number) => void;
   toggle: () => void;
@@ -27,16 +32,31 @@ type Player = {
   seek: (frac: number) => void;
   setVolume: (v: number) => void;
   stop: () => void;
+  toggleShuffle: () => void;
+  cycleRepeat: () => void;
 };
 
 type Set = (p: Partial<Player> | ((s: Player) => Partial<Player>)) => void;
 type Get = () => Player;
-type Actions = Pick<
+type Engine = Pick<
   Player,
   "play" | "jump" | "toggle" | "next" | "prev" | "seek" | "setVolume" | "stop"
->;
+> & {
+  reorder: (q: Song[], i: number) => void;
+  setRepeat: (r: Repeat) => void;
+};
 
-function desktop(set: Set, get: Get): Actions {
+function mix(list: Song[], first: Song): Song[] {
+  const k = list.findIndex((s) => s.id === first.id);
+  const rest = list.filter((_, i) => i !== k);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [first, ...rest];
+}
+
+function desktop(set: Set, get: Get): Engine {
   const audio = new Audio();
   audio.volume = 0.7;
   let token = 0;
@@ -78,7 +98,14 @@ function desktop(set: Set, get: Get): Actions {
   });
   audio.addEventListener("play", () => set({ playing: true }));
   audio.addEventListener("pause", () => set({ playing: false }));
-  audio.addEventListener("ended", () => get().next());
+  audio.addEventListener("ended", () => {
+    if (get().repeat === "one") {
+      audio.currentTime = 0;
+      audio.play();
+    } else {
+      get().next();
+    }
+  });
 
   if ("mediaSession" in navigator) {
     const ms = navigator.mediaSession;
@@ -106,8 +133,9 @@ function desktop(set: Set, get: Get): Actions {
       else audio.pause();
     },
     next: () => {
-      const { index, queue } = get();
+      const { index, queue, repeat } = get();
       if (index + 1 < queue.length) load(index + 1);
+      else if (repeat === "all" && queue.length) load(0);
       else audio.pause();
     },
     prev: () => {
@@ -139,10 +167,12 @@ function desktop(set: Set, get: Get): Actions {
         duration: 0,
       });
     },
+    reorder: () => {},
+    setRepeat: () => {},
   };
 }
 
-function android(set: Set, get: Get): Actions {
+function android(set: Set, get: Get): Engine {
   let hold = 0;
   let draining = false;
   const lock = (ms = 800) => {
@@ -177,6 +207,9 @@ function android(set: Set, get: Get): Actions {
         duration:
           s.duration > 0 ? s.duration / 1000 : (queue[index]?.duration ?? 0),
         error: s.error || null,
+        ...(typeof s.repeat === "number"
+          ? { repeat: s.repeat === 1 ? "one" : s.repeat === 2 ? "all" : "off" }
+          : {}),
       });
     } catch {
       /* ignore */
@@ -269,7 +302,12 @@ function android(set: Set, get: Get): Actions {
     next: () => {
       lock();
       set((s) => ({
-        index: Math.min(s.index + 1, s.queue.length - 1),
+        index:
+          s.index + 1 < s.queue.length
+            ? s.index + 1
+            : s.repeat === "all"
+              ? 0
+              : s.index,
         time: 0,
         loading: true,
         playing: true,
@@ -305,20 +343,74 @@ function android(set: Set, get: Get): Actions {
       });
       native("stop").catch(() => {});
     },
+    reorder: (q, i) => {
+      lock();
+      native("reorder", { items: payload(q), index: i }).catch(fail);
+    },
+    setRepeat: (r) => {
+      lock();
+      native("setRepeat", {
+        mode: r === "off" ? 0 : r === "one" ? 1 : 2,
+      }).catch(fail);
+    },
   };
 }
 
-export const usePlayer = create<Player>((set, get) => ({
-  queue: [],
-  index: 0,
-  playing: false,
-  loading: false,
-  error: null,
-  time: 0,
-  duration: 0,
-  volume: 0.7,
-  ...(isAndroid ? android(set, get) : desktop(set, get)),
-}));
+export const usePlayer = create<Player>((set, get) => {
+  const { reorder, setRepeat, ...eng } = isAndroid
+    ? android(set, get)
+    : desktop(set, get);
+  return {
+    queue: [],
+    original: [],
+    index: 0,
+    playing: false,
+    loading: false,
+    error: null,
+    time: 0,
+    duration: 0,
+    volume: 0.7,
+    shuffle: false,
+    repeat: "off",
+    ...eng,
+    play: (song, list) => {
+      const q = list ?? [song];
+      set({ original: q });
+      eng.play(song, get().shuffle ? mix(q, song) : q);
+    },
+    stop: () => {
+      eng.stop();
+      set({ original: [] });
+    },
+    toggleShuffle: () => {
+      const s = get();
+      const cur = s.queue[s.index];
+      if (!cur) {
+        set({ shuffle: !s.shuffle });
+        return;
+      }
+      if (!s.shuffle) {
+        const q = mix(s.queue, cur);
+        set({ shuffle: true, original: s.queue, queue: q, index: 0 });
+        reorder(q, 0);
+      } else {
+        const orig = s.original.length ? s.original : s.queue;
+        const i = Math.max(
+          0,
+          orig.findIndex((x) => x.id === cur.id),
+        );
+        set({ shuffle: false, queue: orig, index: i });
+        reorder(orig, i);
+      }
+    },
+    cycleRepeat: () => {
+      const r = get().repeat;
+      const next: Repeat = r === "off" ? "all" : r === "all" ? "one" : "off";
+      set({ repeat: next });
+      setRepeat(next);
+    },
+  };
+});
 
 type Search = {
   query: string;

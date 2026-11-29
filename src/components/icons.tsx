@@ -52,7 +52,6 @@ export const HeartIcon = ({
     <path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" />
   </svg>
 );
-
 export const HomeIcon = mk(
   <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
 );
@@ -64,3 +63,9 @@ export const EchoIcon = mk(
   </>,
 );
 export const ChevronDownIcon = mk(<path d="M6 9l6 6 6-6" />);
+export const ShuffleIcon = mk(
+  <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />,
+);
+export const RepeatIcon = mk(
+  <path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" />,
+);
