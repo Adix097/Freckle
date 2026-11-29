@@ -1,8 +1,9 @@
-import Heart from "./Heart";
 import { usePlayer } from "../store";
 import { fmt } from "../format";
 import Seek from "./Seek";
+import Heart from "./Heart";
 import { Cover } from "./SongRow";
+import { RepeatButton, ShuffleButton } from "./Modes";
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "./icons";
 
 export default function Deck() {
@@ -36,11 +37,12 @@ export default function Deck() {
       </div>
 
       <div className="flex flex-col items-center gap-1">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3">
+          <ShuffleButton />
           <button
             onClick={p.prev}
             aria-label="Previous"
-            className="text-ash hover:text-bone"
+            className="p-2 text-ash hover:text-bone"
           >
             <PrevIcon />
           </button>
@@ -54,10 +56,11 @@ export default function Deck() {
           <button
             onClick={p.next}
             aria-label="Next"
-            className="text-ash hover:text-bone"
+            className="p-2 text-ash hover:text-bone"
           >
             <NextIcon />
           </button>
+          <RepeatButton />
         </div>
         <div className="flex w-full items-center gap-2 text-[11px] text-smoke">
           <span className="w-9 text-right">{fmt(p.time)}</span>
