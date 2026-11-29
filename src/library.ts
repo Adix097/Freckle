@@ -1,9 +1,16 @@
 import { create } from "zustand";
 import { supabase } from "./supabase";
 import { useAuth } from "./auth";
+import { removeImage, uploadImage } from "./images";
 import type { Song } from "./types";
 
-export type Playlist = { id: string; name: string; songs: Song[] };
+export type Playlist = {
+  id: string;
+  name: string;
+  description: string;
+  cover: string | null;
+  songs: Song[];
+};
 type Sheet = { kind: "add" | "new"; song: Song | null } | null;
 
 type Lib = {
@@ -18,6 +25,13 @@ type Lib = {
   addTo: (pid: string, s: Song) => Promise<void>;
   removeFrom: (pid: string, songId: string) => Promise<void>;
   deletePlaylist: (id: string) => Promise<void>;
+  updatePlaylist: (
+    id: string,
+    patch: { name?: string; description?: string },
+  ) => Promise<void>;
+  moveSong: (pid: string, from: number, to: number) => Promise<void>;
+  setCover: (id: string, file: File) => Promise<void>;
+  clearCover: (id: string) => Promise<void>;
   openAdd: (s: Song) => void;
   openNew: (s: Song | null) => void;
   closeSheet: () => void;
@@ -68,7 +82,10 @@ export const useLibrary = create<Lib>((set, get) => {
             .from("likes")
             .select("created_at, songs(*)")
             .order("created_at", { ascending: false }),
-          supabase.from("playlists").select("id, name").order("created_at"),
+          supabase
+            .from("playlists")
+            .select("id, name, description, cover_url")
+            .order("created_at"),
           supabase
             .from("playlist_songs")
             .select("playlist_id, position, songs(*)")
@@ -87,6 +104,8 @@ export const useLibrary = create<Lib>((set, get) => {
         const playlists = (p.data ?? []).map((pl) => ({
           id: pl.id as string,
           name: pl.name as string,
+          description: (pl.description as string | null) ?? "",
+          cover: (pl.cover_url as string | null) ?? null,
           songs: rows
             .filter((r) => r.playlist_id === pl.id)
             .map((r) => r.songs)
@@ -157,8 +176,14 @@ export const useLibrary = create<Lib>((set, get) => {
 
     addTo: async (pid, song) => {
       try {
-        const pos =
-          get().playlists.find((x) => x.id === pid)?.songs.length ?? 0;
+        const m = await supabase
+          .from("playlist_songs")
+          .select("position")
+          .eq("playlist_id", pid)
+          .order("position", { ascending: false })
+          .limit(1);
+        check(m);
+        const pos = ((m.data?.[0]?.position as number | undefined) ?? -1) + 1;
         await saveSongs([song]);
         check(
           await supabase
@@ -178,6 +203,13 @@ export const useLibrary = create<Lib>((set, get) => {
     },
 
     removeFrom: async (pid, songId) => {
+      set((s) => ({
+        playlists: s.playlists.map((p) =>
+          p.id === pid
+            ? { ...p, songs: p.songs.filter((x) => x.id !== songId) }
+            : p,
+        ),
+      }));
       try {
         check(
           await supabase
@@ -186,16 +218,100 @@ export const useLibrary = create<Lib>((set, get) => {
             .eq("playlist_id", pid)
             .eq("song_id", songId),
         );
+      } catch (e) {
+        fail(e);
+        await get().load();
+      }
+    },
+
+    deletePlaylist: async (id) => {
+      const cover = get().playlists.find((p) => p.id === id)?.cover;
+      try {
+        check(await supabase.from("playlists").delete().eq("id", id));
+        removeImage(cover).catch(() => {});
         await get().load();
       } catch (e) {
         fail(e);
       }
     },
 
-    deletePlaylist: async (id) => {
+    updatePlaylist: async (id, patch) => {
+      set((s) => ({
+        playlists: s.playlists.map((p) =>
+          p.id === id ? { ...p, ...patch } : p,
+        ),
+      }));
       try {
-        check(await supabase.from("playlists").delete().eq("id", id));
+        check(await supabase.from("playlists").update(patch).eq("id", id));
+        flash("Saved");
+      } catch (e) {
+        fail(e);
         await get().load();
+      }
+    },
+
+    moveSong: async (pid, from, to) => {
+      const pl = get().playlists.find((p) => p.id === pid);
+      if (!pl || to < 0 || to >= pl.songs.length) return;
+      const songs = [...pl.songs];
+      const [m] = songs.splice(from, 1);
+      songs.splice(to, 0, m);
+      set((s) => ({
+        playlists: s.playlists.map((p) => (p.id === pid ? { ...p, songs } : p)),
+      }));
+      try {
+        check(
+          await supabase.from("playlist_songs").upsert(
+            songs.map((s, i) => ({
+              playlist_id: pid,
+              song_id: s.id,
+              position: i,
+            })),
+            { onConflict: "playlist_id,song_id" },
+          ),
+        );
+      } catch (e) {
+        fail(e);
+        await get().load();
+      }
+    },
+
+    setCover: async (id, file) => {
+      try {
+        const old = get().playlists.find((p) => p.id === id)?.cover;
+        const url = await uploadImage(file, `playlist-${id}`);
+        check(
+          await supabase
+            .from("playlists")
+            .update({ cover_url: url })
+            .eq("id", id),
+        );
+        set((s) => ({
+          playlists: s.playlists.map((p) =>
+            p.id === id ? { ...p, cover: url } : p,
+          ),
+        }));
+        removeImage(old).catch(() => {});
+      } catch (e) {
+        fail(e);
+      }
+    },
+
+    clearCover: async (id) => {
+      try {
+        const old = get().playlists.find((p) => p.id === id)?.cover;
+        check(
+          await supabase
+            .from("playlists")
+            .update({ cover_url: null })
+            .eq("id", id),
+        );
+        set((s) => ({
+          playlists: s.playlists.map((p) =>
+            p.id === id ? { ...p, cover: null } : p,
+          ),
+        }));
+        removeImage(old).catch(() => {});
       } catch (e) {
         fail(e);
       }
@@ -204,6 +320,5 @@ export const useLibrary = create<Lib>((set, get) => {
     openAdd: (song) => set({ sheet: { kind: "add", song } }),
     openNew: (song) => set({ sheet: { kind: "new", song } }),
     closeSheet: () => set({ sheet: null }),
-
   };
 });

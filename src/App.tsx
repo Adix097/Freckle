@@ -1,3 +1,4 @@
+import { useProfile } from "./profile";
 import { useEffect, useState } from "react";
 import type { Release, View } from "./types";
 import { useAuth } from "./auth";
@@ -29,6 +30,8 @@ function Shell() {
     useLibrary.setState({ liked: [], likedIds: new Set(), playlists: [] });
     useDiscovery.setState({ recent: [] });
     useLibrary.getState().load();
+    useProfile.setState({ avatar: null });
+    useProfile.getState().load();
     return () => {
       usePlayer.getState().stop();
     };
