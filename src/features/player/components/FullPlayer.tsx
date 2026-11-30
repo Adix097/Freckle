@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+import { usePlayer } from "@/features/player/store";
+import { useLibrary } from "@/features/library/library";
+import { fmt } from "@/lib/format";
+import Seek from "@/features/player/components/Seek";
+import Heart from "@/components/shared/Heart";
+import LyricsPanel from "@/features/player/components/LyricsPanel";
+import SongRow, { Cover } from "@/components/shared/SongRow";
+import { RepeatButton, ShuffleButton, SkipButton } from "@/features/player/components/Modes";
+import {
+  ChevronDownIcon,
+  NextIcon,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  PrevIcon,
+} from "@/components/shared/icons";
+
+const TABS = ["Player", "Lyrics", "Queue"];
+
+export default function FullPlayer({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const p = usePlayer();
+  const openAdd = useLibrary((s) => s.openAdd);
+  const [tab, setTab] = useState(0);
+  const song = p.queue[p.index];
+  const frac = p.duration ? p.time / p.duration : 0;
+
+  useEffect(() => {
+    if (!open) return;
+    history.pushState({ fp: 1 }, "");
+    const h = () => onClose();
+    window.addEventListener("popstate", h);
+    return () => {
+      window.removeEventListener("popstate", h);
+      if (history.state?.fp) history.back();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open && !song) onClose();
+  }, [open, song]);
+
+  return (
+    <div
+      className={`absolute inset-0 z-40 flex flex-col bg-linear-to-b from-slate to-ink px-5 transition-all duration-300 ${open ? "translate-y-0" : "invisible translate-y-full"}`}
+    >
+      <div className="flex h-12 shrink-0 items-center justify-between">
+        <button
+          onClick={onClose}
+          aria-label="Close player"
+          className="grid size-10 place-items-center text-ash"
+        >
+          <ChevronDownIcon />
+        </button>
+        <div className="flex rounded-full bg-graphite/80 p-1 text-xs">
+          {TABS.map((t, i) => (
+            <button
+              key={t}
+              onClick={() => setTab(i)}
+              className={`rounded-full px-4 py-1.5 ${tab === i ? "bg-bone font-bold text-ink" : "text-smoke"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="size-10" />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === 0 && (
+          <div className="grid h-full place-items-center">
+            <div style={{ width: "min(100%, 44dvh)" }}>
+              <Cover
+                src={song?.cover ?? null}
+                className="aspect-square w-full rounded-3xl shadow-2xl"
+              />
+            </div>
+          </div>
+        )}
+        {tab === 1 && <LyricsPanel />}
+        {tab === 2 && (
+          <div className="pb-4">
+            <div className="px-2 pb-1 text-xs text-smoke">Now playing</div>
+            {song && (
+              <SongRow song={song} active onClick={() => {}} showTime={false} />
+            )}
+            <div className="px-2 pb-1 pt-3 text-xs text-smoke">Next up</div>
+            {p.queue.map((s, i) =>
+              i > p.index ? (
+                <SongRow
+                  key={`${s.id}-${i}`}
+                  song={s}
+                  onClick={() => p.jump(i)}
+                  showTime={false}
+                />
+              ) : null,
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="shrink-0 pb-4 pt-3">
+        <div className="mb-1 flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-display text-lg font-bold leading-tight">
+              {song?.title}
+            </div>
+            <div className="truncate text-sm text-smoke">
+              {p.error ? p.error : p.loading ? "Loading…" : song?.artist}
+            </div>
+          </div>
+          {song && <Heart song={song} />}
+          {song && (
+            <button
+              aria-label="Add to playlist"
+              onClick={() => openAdd(song)}
+              className="grid size-9 shrink-0 place-items-center text-smoke hover:text-bone"
+            >
+              <PlusIcon />
+            </button>
+          )}
+        </div>
+        <Seek value={frac} onSeek={p.seek} touch />
+        <div className="flex justify-between text-xs text-smoke">
+          <span>{fmt(p.time)}</span>
+          <span>{fmt(p.duration)}</span>
+        </div>
+        <div className="mt-2 flex items-center justify-between px-1">
+          <ShuffleButton />
+          <button onClick={p.prev} aria-label="Previous" className="p-1.5 text-bone">
+            <PrevIcon className="size-7" />
+          </button>
+          <SkipButton sec={-10} />
+          <button
+            onClick={p.toggle}
+            aria-label={p.playing ? "Pause" : "Play"}
+            className="grid size-16 place-items-center rounded-full bg-bone text-ink"
+          >
+            {p.playing ? <PauseIcon className="size-7" /> : <PlayIcon className="size-7" />}
+          </button>
+          <SkipButton sec={10} />
+          <button onClick={p.next} aria-label="Next" className="p-1.5 text-bone">
+            <NextIcon className="size-7" />
+          </button>
+          <RepeatButton />
+        </div>
+      </div>
+    </div>
+  );
+}
