@@ -3,7 +3,7 @@ import { fmt } from "../format";
 import Seek from "./Seek";
 import Heart from "./Heart";
 import { Cover } from "./SongRow";
-import { RepeatButton, ShuffleButton } from "./Modes";
+import { RepeatButton, ShuffleButton, SkipButton } from "./Modes";
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon, VolumeIcon } from "./icons";
 
 export default function Deck() {
@@ -39,13 +39,10 @@ export default function Deck() {
       <div className="flex flex-col items-center gap-1">
         <div className="flex items-center gap-3">
           <ShuffleButton />
-          <button
-            onClick={p.prev}
-            aria-label="Previous"
-            className="p-2 text-ash hover:text-bone"
-          >
+          <button onClick={p.prev} aria-label="Previous" className="p-2 text-ash hover:text-bone">
             <PrevIcon />
           </button>
+          <SkipButton sec={-10} />
           <button
             onClick={p.toggle}
             aria-label={p.playing ? "Pause" : "Play"}
@@ -53,11 +50,8 @@ export default function Deck() {
           >
             {p.playing ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <button
-            onClick={p.next}
-            aria-label="Next"
-            className="p-2 text-ash hover:text-bone"
-          >
+          <SkipButton sec={10} />
+          <button onClick={p.next} aria-label="Next" className="p-2 text-ash hover:text-bone">
             <NextIcon />
           </button>
           <RepeatButton />

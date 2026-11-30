@@ -1,3 +1,4 @@
+import Logo from "./Logo";
 import { AvatarButton } from "./Account";
 import { useSearch } from "../store";
 import type { View } from "../types";
@@ -16,9 +17,7 @@ export default function TopBar({ view, setView }: Props) {
   const { query, setQuery, run } = useSearch();
   return (
     <header className="flex items-center gap-5 px-5">
-      <span className="font-display text-xl font-extrabold tracking-tight">
-        freckle
-      </span>
+      <Logo />
       <nav className="mx-auto flex rounded-full bg-graphite p-1">
         {tabs.map(([k, name]) => (
           <button

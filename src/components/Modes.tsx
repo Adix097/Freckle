@@ -1,5 +1,11 @@
 import { usePlayer } from "../store";
-import { RepeatIcon, ShuffleIcon } from "./icons";
+import {
+  SkipBackIcon,
+  SkipFwdIcon,
+  SnakeRepeat,
+  SnakeRepeatOne,
+  SnakeShuffle,
+} from "./snakes";
 
 const base = "relative grid size-10 shrink-0 place-items-center rounded-full";
 
@@ -13,7 +19,7 @@ export function ShuffleButton() {
       aria-pressed={on}
       className={`${base} ${on ? "text-bone" : "text-smoke hover:text-bone"}`}
     >
-      <ShuffleIcon />
+      <SnakeShuffle />
       {on && (
         <span className="absolute bottom-0.5 size-1 rounded-full bg-bone" />
       )}
@@ -32,15 +38,28 @@ export function RepeatButton() {
       aria-pressed={on}
       className={`${base} ${on ? "text-bone" : "text-smoke hover:text-bone"}`}
     >
-      <RepeatIcon />
-      {mode === "one" && (
-        <span className="absolute right-2 top-1.5 text-[9px] font-bold leading-none">
-          1
-        </span>
-      )}
+      {mode === "one" ? <SnakeRepeatOne /> : <SnakeRepeat />}
       {on && (
         <span className="absolute bottom-0.5 size-1 rounded-full bg-bone" />
       )}
+    </button>
+  );
+}
+
+export function SkipButton({ sec }: { sec: 10 | -10 }) {
+  const seek = usePlayer((s) => s.seek);
+  const go = () => {
+    const { time, duration } = usePlayer.getState();
+    if (!duration) return;
+    seek(Math.min(1, Math.max(0, (time + sec) / duration)));
+  };
+  return (
+    <button
+      onClick={go}
+      aria-label={sec > 0 ? "Forward 10 seconds" : "Back 10 seconds"}
+      className="grid size-10 shrink-0 place-items-center rounded-full text-ash hover:text-bone"
+    >
+      {sec > 0 ? <SkipFwdIcon /> : <SkipBackIcon />}
     </button>
   );
 }
