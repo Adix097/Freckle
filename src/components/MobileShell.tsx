@@ -1,3 +1,4 @@
+import Logo from "./Logo";
 import { useState, type ComponentType, type ReactNode } from "react";
 import type { View } from "../types";
 import { usePlayer } from "../store";
@@ -72,9 +73,7 @@ export default function MobileShell({ view, setView, children }: Props) {
   return (
     <div className="scheme-dark relative flex h-dvh flex-col overflow-hidden bg-ink font-sans text-bone">
       <header className="flex h-12 shrink-0 items-center justify-between px-4">
-        <span className="font-display text-lg font-extrabold tracking-tight">
-          freckle
-        </span>
+        <Logo />
         <AvatarButton />
       </header>
       <main

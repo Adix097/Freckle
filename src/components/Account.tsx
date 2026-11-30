@@ -1,6 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { displayName, useAuth } from "../auth";
 import { useProfile } from "../profile";
+import { supabase } from "../supabase";
+import Modal, { Field, btnGhost, btnPrimary, btnSmall } from "./Modal";
 
 export function Avatar({
   url,
@@ -32,7 +34,7 @@ export function AvatarButton() {
   return (
     <button
       onClick={() => setAccountOpen(true)}
-      aria-label="Account"
+      aria-label="Profile"
       className="rounded-full"
     >
       <Avatar url={avatar} name={displayName(session)} />
@@ -45,136 +47,149 @@ export default function Account() {
     useAuth();
   const { avatar, setAvatar, clearAvatar } = useProfile();
   const pick = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState("");
+  const [nmsg, setNmsg] = useState<string | null>(null);
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
+  const [pmsg, setPmsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [imsg, setImsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pbusy, setPbusy] = useState(false);
-  const [pmsg, setPmsg] = useState<string | null>(null);
+  const [ibusy, setIbusy] = useState(false);
 
-  if (!accountOpen) return null;
-  const close = () => {
-    setAccountOpen(false);
+  useEffect(() => {
+    if (!accountOpen) return;
+    setName(displayName(session));
+    setNmsg(null);
+    setPmsg(null);
+    setImsg(null);
     setCur("");
     setNext("");
-    setMsg(null);
-    setPmsg(null);
+  }, [accountOpen]);
+
+  if (!accountOpen) return null;
+  const current = displayName(session);
+
+  const saveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = name.trim();
+    if (!n || !session) return;
+    const a = await supabase.auth.updateUser({ data: { display_name: n } });
+    if (a.error) return setNmsg(a.error.message);
+    await supabase
+      .from("profiles")
+      .update({ display_name: n })
+      .eq("id", session.user.id);
+    setNmsg("Saved.");
   };
 
-  const submit = async (e: React.FormEvent) => {
+  const savePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (next.length < 8) {
-      setOk(false);
-      return setMsg("New password must be at least 8 characters.");
-    }
+    if (next.length < 8)
+      return setPmsg({
+        ok: false,
+        text: "New password must be at least 8 characters.",
+      });
     setBusy(true);
     const err = await changePassword(cur, next);
     setBusy(false);
-    setOk(!err);
-    setMsg(err ?? "Password changed.");
+    setPmsg({ ok: !err, text: err ?? "Password changed." });
     if (!err) {
       setCur("");
       setNext("");
     }
   };
 
-  const cls =
-    "w-full rounded-xl border border-slate bg-ink px-3 py-2.5 outline-none focus:border-ash";
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/70"
-      onClick={(e) => e.target === e.currentTarget && close()}
-    >
-      <div className="max-h-[90dvh] w-[min(380px,92vw)] overflow-y-auto rounded-3xl bg-graphite p-6">
-        <div className="mb-5 flex items-center gap-4">
-          <Avatar
-            url={avatar}
-            name={displayName(session)}
-            className="size-16 text-xl"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-lg font-semibold tracking-tight">
-              {displayName(session)}
-            </div>
-            <div className="truncate text-sm text-smoke">
-              {session?.user.email}
-            </div>
-            <div className="mt-1 flex gap-3 text-xs">
-              <button
-                disabled={pbusy}
-                onClick={() => pick.current?.click()}
-                className="text-ash hover:text-bone disabled:opacity-50"
-              >
-                {pbusy ? "Uploading…" : "Change picture"}
-              </button>
-              {avatar && (
-                <button
-                  onClick={async () => setPmsg(await clearAvatar())}
-                  className="text-smoke hover:text-bone"
-                >
-                  Remove
-                </button>
-              )}
-            </div>
+    <Modal title="Profile" onClose={() => setAccountOpen(false)}>
+      <div className="mb-6 flex items-center gap-4">
+        <Avatar url={avatar} name={current} className="size-20 text-2xl" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm text-smoke">
+            {session?.user.email}
           </div>
-          <input
-            ref={pick}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (!f) return;
-              setPbusy(true);
-              setPmsg(await setAvatar(f));
-              setPbusy(false);
-            }}
-          />
+          <div className="mt-2 flex gap-2">
+            <button
+              disabled={ibusy}
+              onClick={() => pick.current?.click()}
+              className={btnSmall}
+            >
+              {ibusy ? "Uploading…" : "Change picture"}
+            </button>
+            {avatar && (
+              <button
+                onClick={async () => setImsg(await clearAvatar())}
+                className={btnSmall}
+              >
+                Remove
+              </button>
+            )}
+          </div>
         </div>
-        {pmsg && <p className="mb-3 text-sm text-ash">{pmsg}</p>}
-        <form onSubmit={submit} className="flex flex-col gap-3">
-          <div className="text-sm font-medium">Change password</div>
-          <input
-            className={cls}
-            type="password"
-            placeholder="Current password"
-            value={cur}
-            onChange={(e) => setCur(e.target.value)}
-          />
-          <input
-            className={cls}
-            type="password"
-            placeholder="New password (8+ characters)"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-          />
-          {msg && (
-            <p className={`text-sm ${ok ? "text-bone" : "text-ash"}`}>{msg}</p>
-          )}
-          <button
-            disabled={busy}
-            className="rounded-full bg-bone py-2.5 font-bold text-ink disabled:opacity-50"
-          >
-            {busy ? "Please wait…" : "Update password"}
-          </button>
-        </form>
-        <div className="mt-5 flex gap-2">
-          <button
-            onClick={signOut}
-            className="flex-1 rounded-full border border-slate py-2.5 text-ash hover:text-bone"
-          >
-            Sign out
-          </button>
-          <button
-            onClick={close}
-            className="flex-1 rounded-full border border-slate py-2.5 text-ash hover:text-bone"
-          >
-            Close
-          </button>
-        </div>
+        <input
+          ref={pick}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setIbusy(true);
+            setImsg(await setAvatar(f));
+            setIbusy(false);
+          }}
+        />
       </div>
-    </div>
+      {imsg && <p className="-mt-3 mb-4 text-sm text-ash">{imsg}</p>}
+
+      <form onSubmit={saveName} className="flex flex-col gap-3">
+        <Field
+          label="Name"
+          value={name}
+          maxLength={40}
+          onChange={(e) => setName(e.target.value)}
+        />
+        {nmsg && <p className="text-sm text-ash">{nmsg}</p>}
+        <button
+          disabled={!name.trim() || name.trim() === current}
+          className={btnPrimary}
+        >
+          Save name
+        </button>
+      </form>
+
+      <div className="my-6 border-t border-slate" />
+
+      <form onSubmit={savePassword} className="flex flex-col gap-3">
+        <div className="font-display text-sm font-semibold">
+          Change password
+        </div>
+        <Field
+          label="Current password"
+          type="password"
+          value={cur}
+          onChange={(e) => setCur(e.target.value)}
+        />
+        <Field
+          label="New password"
+          type="password"
+          placeholder="At least 8 characters"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+        />
+        {pmsg && (
+          <p className={`text-sm ${pmsg.ok ? "text-bone" : "text-ash"}`}>
+            {pmsg.text}
+          </p>
+        )}
+        <button disabled={busy || !cur || !next} className={btnPrimary}>
+          {busy ? "Please wait…" : "Update password"}
+        </button>
+      </form>
+
+      <button onClick={signOut} className={`${btnGhost} mt-6 w-full`}>
+        Sign out
+      </button>
+    </Modal>
   );
 }

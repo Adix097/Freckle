@@ -47,9 +47,7 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
                 src={r.cover}
                 className="aspect-square w-full rounded-xl"
               />
-              <span className="absolute left-2 top-2 rounded-full bg-bone px-2 text-[10px] font-bold text-ink">
-                NEW
-              </span>
+              
             </div>
             <div className="mt-2 truncate text-sm font-medium">{r.title}</div>
             <div className="truncate text-xs text-smoke">

@@ -1,3 +1,4 @@
+import Logo from "./Logo";
 import { useState } from "react";
 import { useAuth } from "../auth";
 
@@ -97,9 +98,7 @@ export default function AuthScreen() {
   return (
     <div className="scheme-dark grid h-screen place-items-center bg-ink px-4 font-sans text-bone">
       <form onSubmit={submit} className="w-full max-w-sm">
-        <div className="mb-8 text-center font-display text-3xl font-extrabold tracking-tight">
-          freckle
-        </div>
+        <div className="mb-8 flex justify-center"><Logo big /></div>
         <h1 className="mb-1 font-display text-xl font-semibold tracking-tight">
           {titles[mode]}
         </h1>

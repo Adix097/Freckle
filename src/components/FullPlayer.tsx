@@ -6,7 +6,7 @@ import Seek from "./Seek";
 import Heart from "./Heart";
 import LyricsPanel from "./LyricsPanel";
 import SongRow, { Cover } from "./SongRow";
-import { RepeatButton, ShuffleButton } from "./Modes";
+import { RepeatButton, ShuffleButton, SkipButton } from "./Modes";
 import {
   ChevronDownIcon,
   NextIcon,
@@ -133,25 +133,19 @@ export default function FullPlayer({
         </div>
         <div className="mt-2 flex items-center justify-between px-1">
           <ShuffleButton />
-          <button
-            onClick={p.prev}
-            aria-label="Previous"
-            className="p-2 text-bone"
-          >
+          <button onClick={p.prev} aria-label="Previous" className="p-1.5 text-bone">
             <PrevIcon className="size-7" />
           </button>
+          <SkipButton sec={-10} />
           <button
             onClick={p.toggle}
             aria-label={p.playing ? "Pause" : "Play"}
             className="grid size-16 place-items-center rounded-full bg-bone text-ink"
           >
-            {p.playing ? (
-              <PauseIcon className="size-7" />
-            ) : (
-              <PlayIcon className="size-7" />
-            )}
+            {p.playing ? <PauseIcon className="size-7" /> : <PlayIcon className="size-7" />}
           </button>
-          <button onClick={p.next} aria-label="Next" className="p-2 text-bone">
+          <SkipButton sec={10} />
+          <button onClick={p.next} aria-label="Next" className="p-1.5 text-bone">
             <NextIcon className="size-7" />
           </button>
           <RepeatButton />

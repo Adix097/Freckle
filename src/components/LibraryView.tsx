@@ -1,3 +1,4 @@
+import { ask } from "../dialog";
 import { useRef, useState } from "react";
 import { useLibrary, type Playlist } from "../library";
 import { usePlayer } from "../store";
@@ -243,8 +244,8 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
                     </button>
                     <button
                       className="rounded-full border border-slate px-4 py-2 text-sm text-ash hover:text-bone"
-                      onClick={() => {
-                        if (confirm(`Delete “${pl.name}”?`)) {
+                      onClick={async () => {
+                        if (await ask({ title: "Delete playlist?", message: `“${pl.name}” will be deleted for good.`, confirmLabel: "Delete" })) {
                           lib.deletePlaylist(pl.id);
                           onBack();
                         }

@@ -2,47 +2,44 @@ import { useState } from "react";
 import { useLibrary } from "../library";
 import type { Song } from "../types";
 import { Cover } from "./SongRow";
+import Modal, { Field, btnGhost, btnPrimary } from "./Modal";
+import ConfirmHost from "./ConfirmHost";
 import { PlusIcon } from "./icons";
 
-function NewForm({ song }: { song: Song | null }) {
+function NewPlaylist({ song }: { song: Song | null }) {
   const { createPlaylist, closeSheet } = useLibrary();
   const [name, setName] = useState("");
-  const submit = () => {
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
     createPlaylist(name.trim() || "New playlist", song);
     closeSheet();
   };
   return (
-    <>
-      <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">
-        New playlist
-      </h2>
-      <input
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <Field
+        label="Name"
         autoFocus
         value={name}
         maxLength={40}
         onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") submit();
-          if (e.key === "Escape") closeSheet();
-        }}
-        placeholder="Playlist name"
-        className="mb-4 w-full rounded-xl border border-slate bg-ink px-3 py-2.5 outline-none focus:border-ash"
+        placeholder="My playlist"
       />
+      {song && (
+        <p className="text-xs text-smoke">
+          “{song.title}” will be added to it.
+        </p>
+      )}
       <div className="flex gap-2">
+        <button className={`${btnPrimary} flex-1`}>Create</button>
         <button
-          onClick={submit}
-          className="rounded-full bg-bone px-5 py-2 font-bold text-ink"
-        >
-          Create
-        </button>
-        <button
+          type="button"
           onClick={closeSheet}
-          className="rounded-full border border-slate px-5 py-2 text-ash"
+          className={`${btnGhost} flex-1`}
         >
           Cancel
         </button>
       </div>
-    </>
+    </form>
   );
 }
 
@@ -51,52 +48,50 @@ export default function Overlay() {
   return (
     <>
       {sheet && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-ink/70"
-          onClick={(e) => e.target === e.currentTarget && closeSheet()}
+        <Modal
+          title={sheet.kind === "new" ? "New playlist" : "Add to playlist"}
+          onClose={closeSheet}
         >
-          <div className="max-h-[80vh] w-95 overflow-y-auto rounded-3xl bg-graphite p-5">
-            {sheet.kind === "new" ? (
-              <NewForm song={sheet.song} />
-            ) : (
-              <>
-                <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">
-                  Add to playlist
-                </h2>
-                {playlists.map((p) => {
-                  const has = p.songs.some((s) => s.id === sheet.song!.id);
-                  return (
-                    <button
-                      key={p.id}
-                      onClick={() => {
-                        addTo(p.id, sheet.song!);
-                        closeSheet();
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-slate"
-                    >
-                      <Cover
-                        src={p.songs[0]?.cover ?? null}
-                        className="size-9 rounded-md"
-                      />
-                      <span className="flex-1 truncate text-sm">{p.name}</span>
-                      {has && <span className="text-xs text-smoke">Added</span>}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={() => openNew(sheet.song)}
-                  className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-slate"
-                >
-                  <span className="grid size-9 place-items-center rounded-md border border-dashed border-smoke">
-                    <PlusIcon className="size-4" />
-                  </span>
-                  <span className="text-sm">New playlist</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+          {sheet.kind === "new" ? (
+            <NewPlaylist song={sheet.song} />
+          ) : (
+            <div className="-mx-2 flex flex-col">
+              {playlists.map((p) => {
+                const has = p.songs.some((s) => s.id === sheet.song!.id);
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => {
+                      addTo(p.id, sheet.song!);
+                      closeSheet();
+                    }}
+                    className="flex items-center gap-3 rounded-xl p-2 text-left hover:bg-slate"
+                  >
+                    <Cover
+                      src={p.cover ?? p.songs[0]?.cover ?? null}
+                      className="size-10 shrink-0 rounded-lg"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {p.name}
+                    </span>
+                    {has && <span className="text-xs text-smoke">Added</span>}
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => openNew(sheet.song)}
+                className="flex items-center gap-3 rounded-xl p-2 text-left hover:bg-slate"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-dashed border-smoke text-smoke">
+                  <PlusIcon className="size-4" />
+                </span>
+                <span className="text-sm">New playlist</span>
+              </button>
+            </div>
+          )}
+        </Modal>
       )}
+      <ConfirmHost />
       {toast && (
         <div
           role="status"
