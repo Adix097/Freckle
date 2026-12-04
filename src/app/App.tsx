@@ -1,3 +1,4 @@
+import SongMenuHost from "@/features/songs/SongMenu";
 import { useProfile } from "@/features/profile/profile";
 import { useEffect, useState } from "react";
 import type { Release, View } from "@/types/index";
@@ -65,6 +66,7 @@ function Shell() {
         </div>
       )}
       <Overlay />
+      <SongMenuHost />
       <Account />
     </>
   );
