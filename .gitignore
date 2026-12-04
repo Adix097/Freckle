@@ -26,3 +26,6 @@ yarn-debug.log*
 yarn-error.log*
 *.jks
 keystore.properties
+
+# Local task notes
+TODO.md
