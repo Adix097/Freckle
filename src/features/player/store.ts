@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useDiscovery } from "@/features/discovery/discovery";
 import { recordMany, type Played } from "@/features/player/history";
-import type { Song } from "@/types/index";
+import type { Song } from "@/types";
 
 const isAndroid = /Android/i.test(navigator.userAgent);
 
@@ -34,6 +34,8 @@ type Player = {
   stop: () => void;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
+  playNext: (song: Song) => void;
+  addToQueue: (song: Song) => void;
 };
 
 type Set = (p: Partial<Player> | ((s: Player) => Partial<Player>)) => void;
@@ -44,6 +46,7 @@ type Engine = Pick<
 > & {
   reorder: (q: Song[], i: number) => void;
   setRepeat: (r: Repeat) => void;
+  insert: (song: Song, at: number) => void;
 };
 
 function mix(list: Song[], first: Song): Song[] {
@@ -169,6 +172,7 @@ function desktop(set: Set, get: Get): Engine {
     },
     reorder: () => {},
     setRepeat: () => {},
+    insert: () => {},
   };
 }
 
@@ -353,11 +357,15 @@ function android(set: Set, get: Get): Engine {
         mode: r === "off" ? 0 : r === "one" ? 1 : 2,
       }).catch(fail);
     },
+    insert: (song, at) => {
+      lock();
+      native("insert", { items: payload([song]), index: at }).catch(fail);
+    },
   };
 }
 
 export const usePlayer = create<Player>((set, get) => {
-  const { reorder, setRepeat, ...eng } = isAndroid
+  const { reorder, setRepeat, insert, ...eng } = isAndroid
     ? android(set, get)
     : desktop(set, get);
   return {
@@ -408,6 +416,30 @@ export const usePlayer = create<Player>((set, get) => {
       const next: Repeat = r === "off" ? "all" : r === "all" ? "one" : "off";
       set({ repeat: next });
       setRepeat(next);
+    },
+    playNext: (song) => {
+      const s = get();
+      if (!s.queue.length) {
+        s.play(song);
+        return;
+      }
+      const at = s.index + 1;
+      const q = [...s.queue];
+      q.splice(at, 0, song);
+      const o = [...s.original];
+      const oi = o.findIndex((x) => x.id === s.queue[s.index].id);
+      o.splice(oi >= 0 ? oi + 1 : o.length, 0, song);
+      set({ queue: q, original: o });
+      insert(song, at);
+    },
+    addToQueue: (song) => {
+      const s = get();
+      if (!s.queue.length) {
+        s.play(song);
+        return;
+      }
+      set({ queue: [...s.queue, song], original: [...s.original, song] });
+      insert(song, s.queue.length);
     },
   };
 });
