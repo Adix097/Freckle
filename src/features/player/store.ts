@@ -436,6 +436,7 @@ export const usePlayer = create<Player>((set, get) => {
       reorder(q, s.index);
     },
     addToQueue: (song) => {
+      console.log("addToQueue", song.id, new Error().stack);
       const s = get();
       if (!s.queue.length) {
         s.play(song);

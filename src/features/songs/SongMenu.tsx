@@ -40,7 +40,14 @@ export default function SongMenuHost() {
     {
       label: "Add to queue",
       run: () => {
-        usePlayer.getState().addToQueue(song);
+        {
+          const st = usePlayer.getState();
+          if (st.queue.slice(st.index).some((x) => x.id === song.id)) {
+            note("Already in the queue");
+            return;
+          }
+          st.addToQueue(song);
+        }
         note("Added to queue");
       },
     },

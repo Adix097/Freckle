@@ -1,3 +1,4 @@
+import DebugBadge from "@/lib/DebugBadge";
 import SongMenuHost from "@/features/songs/SongMenu";
 import { useProfile } from "@/features/profile/profile";
 import { useEffect, useState } from "react";
@@ -67,6 +68,7 @@ function Shell() {
       )}
       <Overlay />
       <SongMenuHost />
+      <DebugBadge />
       <Account />
     </>
   );
