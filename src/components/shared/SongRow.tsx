@@ -1,8 +1,8 @@
-import type { Song } from "@/types/index";
+import type { Song } from "@/types";
 import { fmt } from "@/lib/format";
-import { useLibrary } from "@/features/library/library";
+import { useSongMenu, type MenuCtx } from "@/lib/songMenu";
 import Heart from "@/components/shared/Heart";
-import { PlusIcon } from "@/components/shared/icons";
+import { MoreIcon } from "@/components/shared/icons";
 
 export function Cover({
   src,
@@ -24,6 +24,7 @@ type Props = {
   onClick: () => void;
   showTime?: boolean;
   actions?: boolean;
+  menuCtx?: MenuCtx;
   onRemove?: () => void;
 };
 
@@ -33,9 +34,10 @@ export default function SongRow({
   onClick,
   showTime = true,
   actions = false,
+  menuCtx = null,
   onRemove,
 }: Props) {
-  const openAdd = useLibrary((s) => s.openAdd);
+  const open = useSongMenu((s) => s.open);
   return (
     <div
       className={`flex items-center gap-1 rounded-xl pr-1 hover:bg-graphite ${active ? "bg-graphite" : ""}`}
@@ -57,17 +59,20 @@ export default function SongRow({
         <>
           <Heart song={song} />
           <button
-            aria-label="Add to playlist"
-            onClick={() => openAdd(song)}
+            aria-label="More options"
+            aria-haspopup="menu"
+            onClick={(e) =>
+              open(song, e.currentTarget.getBoundingClientRect(), menuCtx)
+            }
             className="grid size-9 shrink-0 place-items-center rounded-full text-smoke hover:text-bone"
           >
-            <PlusIcon className="size-5" />
+            <MoreIcon className="size-5" />
           </button>
         </>
       )}
       {onRemove && (
         <button
-          aria-label="Remove from playlist"
+          aria-label="Remove"
           onClick={onRemove}
           className="grid size-9 shrink-0 place-items-center rounded-full text-smoke hover:text-bone"
         >
