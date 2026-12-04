@@ -16,8 +16,6 @@ type Item = { label: string; run: () => void };
 export default function SongMenuHost() {
   const { song, anchor, ctx, close } = useSongMenu();
   const mobile = useMobile();
-  const liked = useLibrary((s) => (song ? s.likedIds.has(song.id) : false));
-
   useEffect(() => {
     if (!song) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -50,11 +48,7 @@ export default function SongMenuHost() {
       label: "Add to playlist",
       run: () => useLibrary.getState().openAdd(song),
     },
-    {
-      label: liked ? "Remove from Liked Songs" : "Add to Liked Songs",
-      run: () => useLibrary.getState().toggleLike(song),
-    },
-  ];
+    ];
   if (ctx?.kind === "recent")
     items.push({
       label: "Remove from recently played",

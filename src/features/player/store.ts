@@ -423,14 +423,17 @@ export const usePlayer = create<Player>((set, get) => {
         s.play(song);
         return;
       }
-      const at = s.index + 1;
-      const q = [...s.queue];
-      q.splice(at, 0, song);
-      const o = [...s.original];
-      const oi = o.findIndex((x) => x.id === s.queue[s.index].id);
+      const cur = s.queue[s.index];
+      const q = [
+        ...s.queue.slice(0, s.index + 1),
+        song,
+        ...s.queue.slice(s.index + 1).filter((x) => x.id !== song.id),
+      ];
+      const o = s.original.filter((x) => x.id !== song.id || x.id === cur.id);
+      const oi = o.findIndex((x) => x.id === cur.id);
       o.splice(oi >= 0 ? oi + 1 : o.length, 0, song);
       set({ queue: q, original: o });
-      insert(song, at);
+      reorder(q, s.index);
     },
     addToQueue: (song) => {
       const s = get();
