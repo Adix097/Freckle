@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Release, Song } from "@/types/index";
+import type { Release, Song } from "@/types";
 import { usePlayer } from "@/features/player/store";
+import { playShuffled } from "@/features/player/shuffle";
+import { SnakeShuffle } from "@/features/player/snakes";
 import SongRow, { Cover } from "@/components/shared/SongRow";
 
 type Props = { release: Release; onBack: () => void };
@@ -52,12 +54,21 @@ export default function AlbumView({ release, onBack }: Props) {
             {songs ? ` · ${songs.length} songs` : ""}
           </div>
           {songs && songs.length > 0 && (
-            <button
-              className="mt-3 rounded-full bg-bone px-6 py-2 font-bold text-ink"
-              onClick={() => play(songs[0], songs)}
-            >
-              Play
-            </button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                className="rounded-full bg-bone px-6 py-2 font-bold text-ink"
+                onClick={() => play(songs[0], songs)}
+              >
+                Play
+              </button>
+              <button
+                onClick={() => playShuffled(songs)}
+                className="flex items-center gap-2 rounded-full border border-slate px-4 py-2 text-sm text-ash hover:text-bone"
+              >
+                <SnakeShuffle className="size-5" />
+                Shuffle
+              </button>
+            </div>
           )}
         </div>
       </div>

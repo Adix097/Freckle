@@ -71,3 +71,4 @@ export const RepeatIcon = mk(
 );
 export const ChevronUpIcon = mk(<path d="M6 15l6-6 6 6" />);
 export const MoreIcon = mk(<><circle cx="5" cy="12" r="1.3" fill="currentColor" /><circle cx="12" cy="12" r="1.3" fill="currentColor" /><circle cx="19" cy="12" r="1.3" fill="currentColor" /></>);
+export const PinIcon = mk(<path d="M12 17v5M9 3h6l-1 6 3 4H7l3-4z" />);

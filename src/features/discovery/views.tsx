@@ -1,12 +1,21 @@
 import { useEffect } from "react";
 import { usePlayer, useSearch } from "@/features/player/store";
 import { useDiscovery } from "@/features/discovery/discovery";
+import { useLibrary, type Playlist } from "@/features/library/library";
+import { usePins } from "@/features/library/pins";
 import { useMobile } from "@/hooks/useMobile";
-import type { Release } from "@/types/index";
+import { ask } from "@/lib/dialog";
+import type { Release } from "@/types";
 import SongRow, { Cover } from "@/components/shared/SongRow";
 import { SearchIcon } from "@/components/shared/icons";
 
-export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
+export function Home({
+  onOpen,
+  onPlaylist,
+}: {
+  onOpen: (r: Release) => void;
+  onPlaylist: (id: string) => void;
+}) {
   const {
     releases,
     recent,
@@ -17,14 +26,45 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
   } = useDiscovery();
   const { queue, index, play } = usePlayer();
   const current = queue[index]?.id;
+  const playlists = useLibrary((s) => s.playlists);
+  const pinIds = usePins((s) => s.ids);
+  const pinned = pinIds
+    .map((id) => playlists.find((p) => p.id === id))
+    .filter((p): p is Playlist => !!p);
 
   useEffect(() => {
     loadReleases();
     loadRecent();
+    usePins.getState().load();
   }, [loadReleases, loadRecent]);
 
   return (
     <div className="pt-2 min-[900px]:pt-4">
+      {pinned.length > 0 && (
+        <>
+          <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">
+            Pinned playlists
+          </h2>
+          <div className="mb-8 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
+            {pinned.map((p) => (
+              <button
+                key={p.id}
+                onClick={() => onPlaylist(p.id)}
+                className="flex items-center gap-3 rounded-xl bg-graphite p-2 text-left hover:bg-slate"
+              >
+                <Cover
+                  src={p.cover ?? p.songs[0]?.cover ?? null}
+                  className="size-12 shrink-0 rounded-lg"
+                />
+                <span className="min-w-0 truncate text-sm font-medium">
+                  {p.name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       <h2 className="mb-3 flex items-baseline gap-3 font-display text-lg font-semibold tracking-tight">
         New releases{" "}
         <span className="font-sans text-xs font-normal text-smoke">
@@ -42,13 +82,7 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
             onClick={() => onOpen(r)}
             className="w-36 shrink-0 text-left min-[900px]:w-44"
           >
-            <div className="relative">
-              <Cover
-                src={r.cover}
-                className="aspect-square w-full rounded-xl"
-              />
-              
-            </div>
+            <Cover src={r.cover} className="aspect-square w-full rounded-xl" />
             <div className="mt-2 truncate text-sm font-medium">{r.title}</div>
             <div className="truncate text-xs text-smoke">
               {r.artist} · {r.kind}
@@ -57,9 +91,28 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
         ))}
       </div>
 
-      <h2 className="mb-2 mt-8 font-display text-lg font-semibold tracking-tight">
-        Recently played
-      </h2>
+      <div className="mb-2 mt-8 flex items-center justify-between">
+        <h2 className="font-display text-lg font-semibold tracking-tight">
+          Recently played
+        </h2>
+        {recent.length > 0 && (
+          <button
+            onClick={async () => {
+              if (
+                await ask({
+                  title: "Clear recently played?",
+                  message: "This empties the list on Home.",
+                  confirmLabel: "Clear",
+                })
+              )
+                useDiscovery.getState().clearRecent();
+            }}
+            className="text-xs text-smoke hover:text-bone"
+          >
+            Clear
+          </button>
+        )}
+      </div>
       {recent.length === 0 ? (
         <p className="text-smoke">Songs you play will show up here.</p>
       ) : (
@@ -69,6 +122,7 @@ export function Home({ onOpen }: { onOpen: (r: Release) => void }) {
               key={s.id}
               song={s}
               actions
+              menuCtx={{ kind: "recent" }}
               showTime={false}
               active={s.id === current}
               onClick={() => play(s, recent)}

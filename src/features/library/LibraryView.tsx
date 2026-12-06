@@ -1,10 +1,21 @@
-import { ask } from "@/lib/dialog";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLibrary, type Playlist } from "@/features/library/library";
+import { useLibNav } from "@/features/library/nav";
+import { usePins } from "@/features/library/pins";
 import { usePlayer } from "@/features/player/store";
-import type { Song } from "@/types/index";
+import { playShuffled } from "@/features/player/shuffle";
+import { SnakeShuffle } from "@/features/player/snakes";
+import type { Song } from "@/types";
+import { ask } from "@/lib/dialog";
 import SongRow, { Cover } from "@/components/shared/SongRow";
-import { ChevronDownIcon, ChevronUpIcon, HeartIcon, PlusIcon } from "@/components/shared/icons";
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  HeartIcon,
+  PinIcon,
+  PlusIcon,
+  SearchIcon,
+} from "@/components/shared/icons";
 
 const pcover = (p: Playlist) => p.cover ?? p.songs[0]?.cover ?? null;
 
@@ -22,16 +33,25 @@ function Tile({
   art,
   name,
   count,
+  pinned,
   onClick,
 }: {
   art: React.ReactNode;
   name: string;
   count: number;
+  pinned?: boolean;
   onClick: () => void;
 }) {
   return (
     <button onClick={onClick} className="text-left">
-      {art}
+      <div className="relative">
+        {art}
+        {pinned && (
+          <span className="absolute left-2 top-2 grid size-6 place-items-center rounded-full bg-ink/80 text-bone">
+            <PinIcon className="size-3.5" />
+          </span>
+        )}
+      </div>
       <div className="mt-2 truncate text-sm font-medium">{name}</div>
       <div className="text-xs text-smoke">{count} songs</div>
     </button>
@@ -40,6 +60,8 @@ function Tile({
 
 const small =
   "grid size-9 shrink-0 place-items-center rounded-full text-ash hover:text-bone disabled:pointer-events-none disabled:opacity-30";
+const outline =
+  "rounded-full border border-slate px-4 py-2 text-sm text-ash hover:text-bone";
 
 function EditRow({
   song,
@@ -90,6 +112,7 @@ function EditRow({
 
 function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
   const lib = useLibrary();
+  const pins = usePins();
   const { queue, index, play } = usePlayer();
   const current = queue[index]?.id;
   const pl = id === "liked" ? null : lib.playlists.find((p) => p.id === id);
@@ -98,6 +121,7 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState("");
   const file = useRef<HTMLInputElement>(null);
 
   if (id !== "liked" && !pl) {
@@ -114,9 +138,20 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
     );
   }
 
+  const needle = q.trim().toLowerCase();
+  const shown = needle
+    ? songs.filter((s) =>
+        `${s.title} ${s.artist} ${s.album ?? ""}`
+          .toLowerCase()
+          .includes(needle),
+      )
+    : songs;
+  const pinned = pl ? pins.ids.includes(pl.id) : false;
+
   const startEdit = () => {
     setName(pl!.name);
     setDesc(pl!.description);
+    setQ("");
     setEditing(true);
   };
   const save = async () => {
@@ -226,26 +261,46 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
               )}
               <div className="text-sm text-smoke">{songs.length} songs</div>
               <div className="mt-3 flex flex-wrap gap-2">
-                {songs.length > 0 && (
-                  <button
-                    className="rounded-full bg-bone px-6 py-2 font-bold text-ink"
-                    onClick={() => play(songs[0], songs)}
-                  >
-                    Play
-                  </button>
+                {shown.length > 0 && (
+                  <>
+                    <button
+                      className="rounded-full bg-bone px-6 py-2 font-bold text-ink"
+                      onClick={() => play(shown[0], shown)}
+                    >
+                      Play
+                    </button>
+                    <button
+                      onClick={() => playShuffled(shown)}
+                      className={`${outline} flex items-center gap-2`}
+                    >
+                      <SnakeShuffle className="size-5" />
+                      Shuffle
+                    </button>
+                  </>
                 )}
                 {pl && (
                   <>
                     <button
-                      onClick={startEdit}
-                      className="rounded-full border border-slate px-4 py-2 text-sm text-ash hover:text-bone"
+                      onClick={() => pins.toggle(pl.id)}
+                      className={`${outline} flex items-center gap-2`}
+                      aria-pressed={pinned}
                     >
+                      <PinIcon className="size-4" />
+                      {pinned ? "Unpin" : "Pin to Home"}
+                    </button>
+                    <button onClick={startEdit} className={outline}>
                       Edit
                     </button>
                     <button
-                      className="rounded-full border border-slate px-4 py-2 text-sm text-ash hover:text-bone"
+                      className={outline}
                       onClick={async () => {
-                        if (await ask({ title: "Delete playlist?", message: `“${pl.name}” will be deleted for good.`, confirmLabel: "Delete" })) {
+                        if (
+                          await ask({
+                            title: "Delete playlist?",
+                            message: `“${pl.name}” will be deleted for good.`,
+                            confirmLabel: "Delete",
+                          })
+                        ) {
                           lib.deletePlaylist(pl.id);
                           onBack();
                         }
@@ -261,11 +316,23 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
       </div>
 
+      {!editing && songs.length > 0 && (
+        <label className="mb-3 flex items-center gap-2 rounded-full bg-graphite px-4 py-2.5 text-smoke focus-within:text-bone">
+          <SearchIcon className="size-4" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search in this playlist"
+            className="w-full bg-transparent text-sm text-bone outline-none placeholder:text-smoke"
+          />
+        </label>
+      )}
+
       {songs.length === 0 ? (
         <p className="text-smoke">
           {id === "liked"
             ? "Press the heart on any song to save it here."
-            : "No songs yet. Press + on any song to add it."}
+            : "No songs yet. Use the ⋯ menu on any song to add it."}
         </p>
       ) : editing && pl ? (
         songs.map((s, i) => (
@@ -278,14 +345,17 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
             onRemove={() => lib.removeFrom(pl.id, s.id)}
           />
         ))
+      ) : shown.length === 0 ? (
+        <p className="text-smoke">No songs match “{q}”.</p>
       ) : (
-        songs.map((s) => (
+        shown.map((s) => (
           <SongRow
             key={s.id}
             song={s}
             actions
+            menuCtx={pl ? { kind: "playlist", id: pl.id } : null}
             active={s.id === current}
-            onClick={() => play(s, songs)}
+            onClick={() => play(s, shown)}
           />
         ))
       )}
@@ -295,10 +365,19 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
 
 export default function LibraryView() {
   const { liked, playlists, openNew } = useLibrary();
-  const [open, setOpen] = useState<string | null>(null);
+  const { open, setOpen } = useLibNav();
+  const pinIds = usePins((s) => s.ids);
+
+  useEffect(() => {
+    usePins.getState().load();
+  }, []);
 
   if (open !== null)
     return <PlaylistPage key={open} id={open} onBack={() => setOpen(null)} />;
+
+  const ordered = [...playlists].sort(
+    (a, b) => Number(pinIds.includes(b.id)) - Number(pinIds.includes(a.id)),
+  );
 
   return (
     <div className="pt-4">
@@ -320,11 +399,12 @@ export default function LibraryView() {
           onClick={() => setOpen("liked")}
           art={<LikedArt className="aspect-square w-full" />}
         />
-        {playlists.map((p) => (
+        {ordered.map((p) => (
           <Tile
             key={p.id}
             name={p.name}
             count={p.songs.length}
+            pinned={pinIds.includes(p.id)}
             onClick={() => setOpen(p.id)}
             art={
               <Cover
