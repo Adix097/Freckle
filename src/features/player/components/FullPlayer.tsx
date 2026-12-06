@@ -105,7 +105,7 @@ export default function FullPlayer({
         )}
       </div>
 
-      <div className="shrink-0 pb-4 pt-3">
+      <div className="shrink-0 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-3">
         <div className="mb-1 flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <div className="truncate font-display text-lg font-bold leading-tight">
