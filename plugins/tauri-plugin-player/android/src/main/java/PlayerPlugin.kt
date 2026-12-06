@@ -293,6 +293,16 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun insert(invoke: Invoke) {
+        val a = invoke.parseArgs(QueueArgs::class.java)
+        withC(invoke) { c ->
+            val list = parse(a.items)
+            if (list.isNotEmpty()) c.addMediaItem(a.index.coerceIn(0, c.mediaItemCount), list[0])
+            invoke.resolve()
+        }
+    }
+
+    @Command
     fun peekHistory(invoke: Invoke) {
         val r = JSObject()
         r.put("items", Store.peek(activity))

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/features/auth/auth";
-import type { Release, Song } from "@/types/index";
+import type { Release, Song } from "@/types";
 
 type Disc = {
   releases: Release[];
@@ -12,6 +12,8 @@ type Disc = {
   loadReleases: () => Promise<void>;
   loadRecent: () => Promise<void>;
   record: (song: Song) => Promise<void>;
+  removeRecent: (id: string) => Promise<void>;
+  clearRecent: () => Promise<void>;
 };
 
 export const useDiscovery = create<Disc>((set, get) => ({
@@ -58,5 +60,22 @@ export const useDiscovery = create<Disc>((set, get) => ({
         { onConflict: "user_id,song_id" },
       );
     await get().loadRecent();
+  },
+  removeRecent: async (id) => {
+    const uid = useAuth.getState().session?.user.id;
+    if (!uid) return;
+    set((s) => ({ recent: s.recent.filter((x) => x.id !== id) }));
+    await supabase
+      .from("history")
+      .delete()
+      .eq("user_id", uid)
+      .eq("song_id", id);
+    await get().loadRecent();
+  },
+  clearRecent: async () => {
+    const uid = useAuth.getState().session?.user.id;
+    if (!uid) return;
+    set({ recent: [] });
+    await supabase.from("history").delete().eq("user_id", uid);
   },
 }));
