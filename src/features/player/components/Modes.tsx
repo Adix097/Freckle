@@ -11,13 +11,15 @@ const base = "relative grid size-10 shrink-0 place-items-center rounded-full";
 
 export function ShuffleButton() {
   const on = usePlayer((s) => s.shuffle);
+  const locked = usePlayer((s) => s.inRoom);
   const toggle = usePlayer((s) => s.toggleShuffle);
   return (
     <button
       onClick={toggle}
+      disabled={locked}
       aria-label="Shuffle"
       aria-pressed={on}
-      className={`${base} ${on ? "text-bone" : "text-smoke hover:text-bone"}`}
+      className={`${base} ${locked ? "text-slate" : on ? "text-bone" : "text-smoke hover:text-bone"}`}
     >
       <SnakeShuffle />
       {on && (
@@ -29,14 +31,16 @@ export function ShuffleButton() {
 
 export function RepeatButton() {
   const mode = usePlayer((s) => s.repeat);
+  const locked = usePlayer((s) => s.inRoom);
   const cycle = usePlayer((s) => s.cycleRepeat);
   const on = mode !== "off";
   return (
     <button
       onClick={cycle}
+      disabled={locked}
       aria-label={`Repeat: ${mode}`}
       aria-pressed={on}
-      className={`${base} ${on ? "text-bone" : "text-smoke hover:text-bone"}`}
+      className={`${base} ${locked ? "text-slate" : on ? "text-bone" : "text-smoke hover:text-bone"}`}
     >
       {mode === "one" ? <SnakeRepeatOne /> : <SnakeRepeat />}
       {on && (
