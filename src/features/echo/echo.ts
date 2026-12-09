@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import {
@@ -39,6 +40,7 @@ type Echo = {
 };
 
 const KEY = "freckle.echo";
+const isAndroid = /Android/i.test(navigator.userAgent);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const slim = (s: Song) => ({
   id: s.id,
@@ -50,6 +52,25 @@ const slim = (s: Song) => ({
 });
 const nice = (m: string) =>
   /room not found/i.test(m) ? "No Echo with that code." : m;
+
+const nativeCall = (cmd: string, args?: object) =>
+  invoke("plugin:player|call", { cmd, args });
+
+async function startNative(code: string, token: string) {
+  for (let i = 0; i < 6; i++) {
+    try {
+      await nativeCall("echoStart", {
+        url: import.meta.env.VITE_SUPABASE_URL,
+        key: import.meta.env.VITE_SUPABASE_KEY,
+        code,
+        token,
+      });
+      return;
+    } catch {
+      await sleep(700);
+    }
+  }
+}
 
 export const useEcho = create<Echo>((set, get) => {
   let channel: RealtimeChannel | null = null;
@@ -83,6 +104,12 @@ export const useEcho = create<Echo>((set, get) => {
   function tick() {
     const s = get().state;
     if (!get().room || !s) return;
+    if (isAndroid) {
+      // The player service drives the music; this screen only shows the room.
+      if (usePlayer.getState().queue !== roomQ)
+        usePlayer.setState({ queue: roomQ });
+      return;
+    }
     const now = serverNow();
     const idx = s.current ? s.queue.findIndex((e) => e.eid === s.current) : -1;
     if (idx < 0) {
@@ -239,6 +266,7 @@ export const useEcho = create<Echo>((set, get) => {
   }
 
   async function endLocal(message: string | null = null) {
+    if (isAndroid) await nativeCall("echoStop").catch(() => {});
     stopTimers();
     if (channel) {
       void supabase.removeChannel(channel);
@@ -274,6 +302,7 @@ export const useEcho = create<Echo>((set, get) => {
     subscribe(res.code);
     startTimers();
     setRouter(router);
+    if (isAndroid) void startNative(res.code, res.token);
   }
 
   return {

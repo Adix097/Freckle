@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -20,19 +21,19 @@ import java.io.IOException
 
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
+    private var exo: ExoPlayer? = null
+    private var echo: EchoClient? = null
     private val handler = Handler(Looper.getMainLooper())
     private var lastId = ""
     private var lastAt = 0L
 
-    private val ticker =
-            object : Runnable {
-                override fun run() {
-                    session?.player?.let {
-                        if (it.isPlaying) Store.saveQueue(this@PlaybackService, it)
-                    }
-                    handler.postDelayed(this, 5000)
-                }
-            }
+    private val ticker = object : Runnable {
+        override fun run() {
+            val p = exo
+            if (p != null && p.isPlaying && echo?.active != true) Store.saveQueue(this@PlaybackService, p)
+            handler.postDelayed(this, 5000)
+        }
+    }
 
     private fun log(item: MediaItem) {
         val now = System.currentTimeMillis()
@@ -44,79 +45,150 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val http =
-                DefaultHttpDataSource.Factory()
-                        .setUserAgent(UA)
-                        .setAllowCrossProtocolRedirects(true)
-        val resolver =
-                object : ResolvingDataSource.Resolver {
-                    override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
-                        if (dataSpec.uri.scheme != "freckle") return dataSpec
-                        val id = dataSpec.uri.lastPathSegment ?: throw IOException("Bad track id")
-                        try {
-                            return dataSpec.withUri(Uri.parse(Streams.url(id)))
-                        } catch (e: Exception) {
-                            throw IOException(e.message ?: e.toString(), e)
-                        }
-                    }
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(UA)
+            .setAllowCrossProtocolRedirects(true)
+        val resolver = object : ResolvingDataSource.Resolver {
+            override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
+                if (dataSpec.uri.scheme != "freckle") return dataSpec
+                val id = dataSpec.uri.lastPathSegment ?: throw IOException("Bad track id")
+                try {
+                    return dataSpec.withUri(Uri.parse(Streams.url(id)))
+                } catch (e: Exception) {
+                    throw IOException(e.message ?: e.toString(), e)
                 }
-        val player =
-                ExoPlayer.Builder(this)
-                        .setMediaSourceFactory(
-                                DefaultMediaSourceFactory(this)
-                                        .setDataSourceFactory(
-                                                ResolvingDataSource.Factory(http, resolver)
-                                        )
-                        )
-                        .setAudioAttributes(
-                                AudioAttributes.Builder()
-                                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                                        .setUsage(C.USAGE_MEDIA)
-                                        .build(),
-                                true
-                        )
-                        .setHandleAudioBecomingNoisy(true)
-                        .setWakeMode(C.WAKE_MODE_NETWORK)
-                        .build()
-        player.addListener(
-                object : Player.Listener {
-                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                        if (mediaItem != null && player.playWhenReady) log(mediaItem)
-                        Store.saveQueue(this@PlaybackService, player)
-                    }
+            }
+        }
+        val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(this).setDataSourceFactory(ResolvingDataSource.Factory(http, resolver))
+            )
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .setUsage(C.USAGE_MEDIA)
+                    .build(),
+                true
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+        exo = player
 
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) player.currentMediaItem?.let { log(it) }
-                        Store.saveQueue(this@PlaybackService, player)
-                    }
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (mediaItem != null && player.playWhenReady) log(mediaItem)
+                if (echo?.active != true) Store.saveQueue(this@PlaybackService, player)
+            }
 
-                    override fun onPlayerError(error: PlaybackException) {
-                        if (player.hasNextMediaItem()) {
-                            player.seekToNextMediaItem()
-                            player.prepare()
-                            player.play()
-                        }
-                    }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) player.currentMediaItem?.let { log(it) }
+                if (echo?.active != true) Store.saveQueue(this@PlaybackService, player)
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                if (player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                    player.play()
                 }
-        )
-        session = MediaSession.Builder(this, player).build()
+            }
+        })
+
+        val client = EchoClient(player)
+        echo = client
+        EchoHub.client = client
+
+        // Inside an Echo, buttons from the notification and lock screen go to the room,
+        // never straight to the player.
+        val routed = object : ForwardingPlayer(player) {
+            private fun e(): EchoClient? = echo?.takeIf { it.active }
+
+            override fun play() {
+                e()?.intentPlay() ?: super.play()
+            }
+
+            override fun pause() {
+                e()?.intentPause() ?: super.pause()
+            }
+
+            override fun setPlayWhenReady(playWhenReady: Boolean) {
+                val c = e()
+                if (c == null) super.setPlayWhenReady(playWhenReady)
+                else if (playWhenReady) c.intentPlay()
+                else c.intentPause()
+            }
+
+            override fun seekToNext() {
+                e()?.intentNext() ?: super.seekToNext()
+            }
+
+            override fun seekToNextMediaItem() {
+                e()?.intentNext() ?: super.seekToNextMediaItem()
+            }
+
+            override fun seekToPrevious() {
+                e()?.intentPrev() ?: super.seekToPrevious()
+            }
+
+            override fun seekToPreviousMediaItem() {
+                e()?.intentPrev() ?: super.seekToPreviousMediaItem()
+            }
+
+            override fun seekTo(positionMs: Long) {
+                e()?.intentSeek(positionMs) ?: super.seekTo(positionMs)
+            }
+
+            override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+                e()?.intentSeek(positionMs) ?: super.seekTo(mediaItemIndex, positionMs)
+            }
+
+            override fun getAvailableCommands(): Player.Commands {
+                val base = super.getAvailableCommands()
+                if (echo?.active != true) return base
+                return base.buildUpon().addAll(
+                    Player.COMMAND_PLAY_PAUSE,
+                    Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_NEXT,
+                    Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_PREVIOUS,
+                    Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
+                ).build()
+            }
+
+            override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
+        }
+
+        session = MediaSession.Builder(this, routed).build()
         handler.postDelayed(ticker, 5000)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
+    // Stay in the foreground for the whole Echo, even while it is paused,
+    // so the connection to the room is not cut off.
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        super.onUpdateNotification(session, startInForegroundRequired || (echo?.active == true))
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
-        session?.player?.let { Store.saveQueue(this, it) }
+        val p = exo
+        if (p != null && echo?.active != true) Store.saveQueue(this, p)
+        echo?.stop(false)
         pauseAllPlayersAndStopSelf()
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(ticker)
+        echo?.stop(false)
+        EchoHub.client = null
+        echo = null
         session?.run {
             player.release()
             release()
         }
         session = null
+        exo = null
         super.onDestroy()
     }
 }
