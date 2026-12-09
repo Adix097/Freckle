@@ -137,10 +137,8 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
                 c.clearMediaItems()
             } else {
                 c.setMediaItems(list, a.index.coerceIn(0, list.size - 1), a.position)
-                if (a.play) {
-                    c.prepare()
-                    c.play()
-                }
+                c.prepare()
+                if (a.play) c.play()
             }
             invoke.resolve()
         }

@@ -78,6 +78,11 @@ export type Router = {
 
 let router: Router | null = null;
 let engineRef: Engine | null = null;
+let readyCb: ((key: string) => void) | null = null;
+
+export function onLoaded(fn: ((key: string) => void) | null) {
+  readyCb = fn;
+}
 
 export function setRouter(r: Router | null) {
   router = r;
@@ -102,10 +107,22 @@ function mix(list: Song[], first: Song): Song[] {
 
 function desktop(set: Set, get: Get): Engine {
   const audio = new Audio();
+  audio.preload = "auto";
   audio.volume = 0.7;
   let token = 0;
   let loadedKey: string | null = null;
   let cooldown = 0;
+  let warmed = "";
+  const urls = new Map<string, { url: string; at: number }>();
+
+  const urlFor = async (id: string) => {
+    const hit = urls.get(id);
+    if (hit && Date.now() - hit.at < 30 * 60_000) return hit.url;
+    const url = await invoke<string>("resolve", { id });
+    urls.set(id, { url, at: Date.now() });
+    if (urls.size > 6) urls.delete(urls.keys().next().value as string);
+    return url;
+  };
 
   const load = async (
     i: number,
@@ -114,7 +131,8 @@ function desktop(set: Set, get: Get): Engine {
     const song = get().queue[i];
     if (!song) return;
     const mine = ++token;
-    loadedKey = opts?.key ?? null;
+    const key = opts?.key ?? null;
+    loadedKey = key;
     set({
       index: i,
       loading: true,
@@ -123,9 +141,18 @@ function desktop(set: Set, get: Get): Engine {
       duration: song.duration ?? 0,
     });
     try {
-      const url = await invoke<string>("resolve", { id: song.id });
+      const url = await urlFor(song.id);
       if (mine !== token) return;
       audio.src = url;
+      if (key) {
+        audio.addEventListener(
+          "canplay",
+          () => {
+            if (mine === token) readyCb?.(key);
+          },
+          { once: true },
+        );
+      }
       if (opts?.start) {
         const start = opts.start;
         audio.addEventListener(
@@ -158,7 +185,20 @@ function desktop(set: Set, get: Get): Engine {
     }
   };
 
-  audio.addEventListener("timeupdate", () => set({ time: audio.currentTime }));
+  audio.addEventListener("timeupdate", () => {
+    set({ time: audio.currentTime });
+    const { queue, index } = get();
+    const d = audio.duration;
+    if (isFinite(d) && d - audio.currentTime < 25) {
+      const nxt = queue[index + 1];
+      if (nxt && warmed !== nxt.id) {
+        warmed = nxt.id;
+        urlFor(nxt.id).catch(() => {
+          warmed = "";
+        });
+      }
+    }
+  });
   audio.addEventListener("durationchange", () => {
     if (isFinite(audio.duration)) set({ duration: audio.duration });
   });
@@ -270,6 +310,7 @@ function android(set: Set, get: Get): Engine {
   let hold = 0;
   let draining = false;
   let curKey: string | null = null;
+  let readyKey: string | null = null;
   let sig = "";
   let cool = 0;
   let tcool = 0;
@@ -293,6 +334,16 @@ function android(set: Set, get: Get): Engine {
     if (document.hidden) return;
     try {
       const s = await native("state");
+      if (
+        s.connected &&
+        s.count &&
+        curKey &&
+        s.state === 3 &&
+        readyKey !== curKey
+      ) {
+        readyKey = curKey;
+        readyCb?.(curKey);
+      }
       if (Date.now() < hold || !s.connected || !s.count) return;
       const { queue } = get();
       if (!queue.length) return;
@@ -432,6 +483,7 @@ function android(set: Set, get: Get): Engine {
     setVolume: (v) => set({ volume: v }),
     stop: () => {
       curKey = null;
+      readyKey = null;
       sig = "";
       lock();
       set({
@@ -464,6 +516,7 @@ function android(set: Set, get: Get): Engine {
       const ids = q.map((s) => s.id).join(",");
       if (key !== curKey) {
         curKey = key;
+        readyKey = null;
         sig = ids;
         cool = Date.now() + 3000;
         tcool = Date.now() + 1500;

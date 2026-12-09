@@ -1,7 +1,12 @@
 import { create } from "zustand";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import { setRouter, usePlayer, type Router } from "@/features/player/store";
+import {
+  onLoaded,
+  setRouter,
+  usePlayer,
+  type Router,
+} from "@/features/player/store";
 import type { Song } from "@/types";
 
 export type Member = { id: string; name: string | null; avatar: string | null };
@@ -12,6 +17,7 @@ export type RoomState = {
   playing: boolean;
   pos: number;
   at: number;
+  starting: { eid: string; deadline: number; ready: string[] } | null;
 };
 type Snap = { state: RoomState; v: number; now: number; members: Member[] };
 type Entered = Snap & { code: string; token: string };
@@ -51,13 +57,12 @@ export const useEcho = create<Echo>((set, get) => {
   let tickTimer: number | undefined;
   let beatTimer: number | undefined;
   let clockTimer: number | undefined;
+  let startTimer: number | undefined;
   let lastBeat = 0;
   let lastSync = 0;
   let roomQ: Song[] = [];
 
   const serverNow = () => Date.now() + get().offset;
-  const posAt = (s: RoomState) =>
-    s.playing ? s.pos + (serverNow() - s.at) : s.pos;
 
   async function syncClock(samples = 5) {
     let best: { rtt: number; off: number } | null = null;
@@ -78,13 +83,29 @@ export const useEcho = create<Echo>((set, get) => {
   function tick() {
     const s = get().state;
     if (!get().room || !s) return;
+    const now = serverNow();
     const idx = s.current ? s.queue.findIndex((e) => e.eid === s.current) : -1;
     if (idx < 0) {
       usePlayer.getState().applyRoom(roomQ, 0, 0, false, null);
       return;
     }
+    if (
+      s.starting &&
+      now > s.starting.deadline + 400 &&
+      Date.now() - lastSync > 1500
+    ) {
+      lastSync = Date.now();
+      void act("sync");
+    }
+    const startsIn = s.playing ? s.at - now : 0;
+    if (startsIn > 0) {
+      clearTimeout(startTimer);
+      startTimer = window.setTimeout(tick, startsIn);
+    }
+    const playing = s.playing && startsIn <= 0;
+    const elapsed = playing ? now - s.at : 0;
     const dur = roomQ[idx]?.duration ?? 0;
-    let pos = posAt(s) / 1000;
+    let pos = (s.pos + elapsed) / 1000;
     if (dur > 0 && pos > dur) {
       if (s.playing && Date.now() - lastSync > 1500) {
         lastSync = Date.now();
@@ -94,7 +115,7 @@ export const useEcho = create<Echo>((set, get) => {
     }
     usePlayer
       .getState()
-      .applyRoom(roomQ, idx, Math.max(0, pos), s.playing, s.current);
+      .applyRoom(roomQ, idx, Math.max(0, pos), playing, s.current);
   }
 
   function apply(p: Snap) {
@@ -143,7 +164,7 @@ export const useEcho = create<Echo>((set, get) => {
   const router: Router = {
     toggle: () => {
       const s = get().state;
-      if (s) void act(s.playing ? "pause" : "play");
+      if (s) void act(s.playing || s.starting ? "pause" : "play");
     },
     next: () => {
       const s = get().state;
@@ -180,6 +201,7 @@ export const useEcho = create<Echo>((set, get) => {
     clearInterval(tickTimer);
     clearInterval(beatTimer);
     clearInterval(clockTimer);
+    clearTimeout(startTimer);
     document.removeEventListener("visibilitychange", onVisible);
     window.removeEventListener("online", onOnline);
   }
@@ -299,4 +321,10 @@ export const useEcho = create<Echo>((set, get) => {
       await supabase.rpc("echo_leave", { p_code: r.code, p_token: r.token });
     },
   };
+});
+
+onLoaded((key) => {
+  const e = useEcho.getState();
+  if (e.room && e.state?.starting?.eid === key)
+    void e.act("ready", { eid: key });
 });
