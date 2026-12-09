@@ -50,6 +50,14 @@ class ModeArgs {
     var mode: Int = 0
 }
 
+@InvokeArg
+class EchoArgs {
+    var url: String = ""
+    var key: String = ""
+    var code: String = ""
+    var token: String = ""
+}
+
 @TauriPlugin
 class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     private var controller: MediaController? = null
@@ -137,10 +145,8 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
                 c.clearMediaItems()
             } else {
                 c.setMediaItems(list, a.index.coerceIn(0, list.size - 1), a.position)
-                if (a.play) {
-                    c.prepare()
-                    c.play()
-                }
+                c.prepare()
+                if (a.play) c.play()
             }
             invoke.resolve()
         }
@@ -219,7 +225,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
                 r.put("state", c.playbackState)
                 r.put("position", c.currentPosition)
                 r.put("duration", if (c.duration == C.TIME_UNSET) 0L else c.duration)
-                r.put("index", c.currentMediaItemIndex)
+                r.put("index", EchoHub.client?.takeIf { it.active }?.currentIndex ?: c.currentMediaItemIndex)
                 r.put("count", c.mediaItemCount)
         r.put("repeat", c.repeatMode)
                 r.put("error", lastError)
@@ -298,6 +304,28 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
         withC(invoke) { c ->
             val list = parse(a.items)
             if (list.isNotEmpty()) c.addMediaItem(a.index.coerceIn(0, c.mediaItemCount), list[0])
+            invoke.resolve()
+        }
+    }
+
+    @Command
+    fun echoStart(invoke: Invoke) {
+        val a = invoke.parseArgs(EchoArgs::class.java)
+        activity.runOnUiThread {
+            val e = EchoHub.client
+            if (e == null) {
+                invoke.reject("Player service not ready yet")
+            } else {
+                e.start(a.url, a.key, a.code, a.token)
+                invoke.resolve()
+            }
+        }
+    }
+
+    @Command
+    fun echoStop(invoke: Invoke) {
+        activity.runOnUiThread {
+            EchoHub.client?.stop()
             invoke.resolve()
         }
     }

@@ -6,6 +6,8 @@ import { useLibrary } from "@/features/library/library";
 import { useLibNav } from "@/features/library/nav";
 import { useDiscovery } from "@/features/discovery/discovery";
 import { useProfile } from "@/features/profile/profile";
+import { useEcho } from "@/features/echo/echo";
+import EchoView from "@/features/echo/EchoView";
 import { usePlayer } from "@/features/player/store";
 import { useMobile } from "@/hooks/useMobile";
 import TopBar from "@/components/layout/TopBar";
@@ -17,7 +19,7 @@ import AlbumView from "@/features/library/AlbumView";
 import Overlay from "@/components/shared/Overlay";
 import Account from "@/features/profile/Account";
 import SongMenuHost from "@/features/songs/SongMenu";
-import { Dig, Home, Placeholder } from "@/features/discovery/views";
+import { Dig, Home } from "@/features/discovery/views";
 
 function Shell() {
   const mobile = useMobile();
@@ -41,6 +43,7 @@ function Shell() {
     useProfile.setState({ avatar: null });
     useLibrary.getState().load();
     useProfile.getState().load();
+    useEcho.getState().resume();
     return () => {
       usePlayer.getState().stop();
     };
@@ -53,7 +56,7 @@ function Shell() {
       {view === "home" && <Home onOpen={setAlbum} onPlaylist={openPlaylist} />}
       {view === "dig" && <Dig />}
       {view === "library" && <LibraryView />}
-      {view === "echo" && <Placeholder name="Echo" branch="feat/echo" />}
+      {view === "echo" && <EchoView onFindSongs={() => go("dig")} />}
     </>
   );
 
