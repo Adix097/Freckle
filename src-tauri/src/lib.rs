@@ -1,5 +1,6 @@
 mod lyrics;
 mod browse;
+mod catalog;
 mod db;
 mod yt;
 mod ytm;
@@ -30,7 +31,11 @@ pub fn run() {
             db::history_get,
             browse::new_releases,
             browse::album_tracks,
-            lyrics::get_lyrics
+            lyrics::get_lyrics,
+            catalog::search_albums,
+            catalog::search_artists,
+            catalog::artist_page,
+            catalog::playlist_songs
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

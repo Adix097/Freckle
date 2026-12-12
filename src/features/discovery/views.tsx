@@ -1,8 +1,11 @@
 import { useEffect } from "react";
 import { usePlayer, useSearch } from "@/features/player/store";
 import { useDiscovery } from "@/features/discovery/discovery";
+import { useFind } from "@/features/discovery/find";
 import { useLibrary, type Playlist } from "@/features/library/library";
 import { usePins } from "@/features/library/pins";
+import ReleaseCard from "@/features/library/ReleaseCard";
+import { useNav } from "@/lib/nav";
 import { useMobile } from "@/hooks/useMobile";
 import { ask } from "@/lib/dialog";
 import type { Release } from "@/types";
@@ -148,13 +151,36 @@ const GENRES = [
   "Tamil",
   "Ambient",
 ];
+const TABS = [
+  ["songs", "Songs"],
+  ["albums", "Albums"],
+  ["artists", "Artists"],
+] as const;
 
 export function Dig() {
   const mobile = useMobile();
-  const { results, loading, error, query, setQuery, run } = useSearch();
+  const { results, loading, error, query, submitted, setQuery, run } =
+    useSearch();
+  const {
+    tab,
+    setTab,
+    albums,
+    artists,
+    loading: fl,
+    error: fe,
+    ensure,
+  } = useFind();
   const { queue, index, play } = usePlayer();
+  const { openAlbum, openArtist } = useNav();
   const current = queue[index]?.id;
-  const idle = !loading && !error && results.length === 0;
+  const searched = submitted !== "";
+
+  useEffect(() => {
+    void ensure();
+  }, [tab, submitted, ensure]);
+
+  const grid =
+    "grid grid-cols-2 gap-4 min-[900px]:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]";
 
   return (
     <div className="pt-2 min-[900px]:pt-4">
@@ -166,12 +192,13 @@ export function Dig() {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && run()}
             enterKeyHint="search"
-            placeholder="Songs, artists"
+            placeholder="Songs, albums, artists"
             className="w-full bg-transparent text-bone outline-none placeholder:text-smoke"
           />
         </label>
       )}
-      {idle ? (
+
+      {!searched && !loading ? (
         <>
           <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">
             Browse genres
@@ -192,48 +219,104 @@ export function Dig() {
           </div>
         </>
       ) : (
-        <div className="mb-3 flex items-center gap-3">
-          <button
-            onClick={() =>
-              useSearch.setState({ query: "", results: [], error: null })
-            }
-            className="text-sm text-smoke hover:text-bone"
-          >
-            ‹ Genres
-          </button>
-          <h2 className="font-display text-lg font-semibold tracking-tight">
-            Results
-          </h2>
-        </div>
-      )}
-      {loading && <p className="text-smoke">Searching…</p>}
-      {error && <p className="wrap-break-word text-smoke">{error}</p>}
-      {results.map((s) => (
-        <SongRow
-          key={s.id}
-          song={s}
-          actions
-          active={s.id === current}
-          onClick={() => play(s, results)}
-        />
-      ))}
-    </div>
-  );
-}
+        <>
+          <div className="mb-3 flex items-center gap-3">
+            <button
+              onClick={() =>
+                useSearch.setState({
+                  query: "",
+                  submitted: "",
+                  results: [],
+                  error: null,
+                })
+              }
+              className="text-sm text-smoke hover:text-bone"
+            >
+              ‹ Genres
+            </button>
+            <h2 className="min-w-0 truncate font-display text-lg font-semibold tracking-tight">
+              Results for “{submitted}”
+            </h2>
+          </div>
+          <div className="mb-4 flex gap-2">
+            {TABS.map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setTab(k)}
+                className={`rounded-full px-4 py-1.5 text-sm ${tab === k ? "bg-bone font-bold text-ink" : "bg-graphite text-ash hover:text-bone"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-export function Placeholder({
-  name,
-  branch,
-}: {
-  name: string;
-  branch: string;
-}) {
-  return (
-    <div className="pt-6">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">
-        {name}
-      </h1>
-      <p className="mt-3 text-smoke">Coming in {branch}.</p>
+          {tab === "songs" && (
+            <>
+              {loading && <p className="text-smoke">Searching…</p>}
+              {error && <p className="wrap-break-word text-smoke">{error}</p>}
+              {!loading && !error && results.length === 0 && (
+                <p className="text-smoke">
+                  No songs found. Try another search.
+                </p>
+              )}
+              {results.map((s) => (
+                <SongRow
+                  key={s.id}
+                  song={s}
+                  actions
+                  active={s.id === current}
+                  onClick={() => play(s, results)}
+                />
+              ))}
+            </>
+          )}
+
+          {tab === "albums" && (
+            <>
+              {fl && <p className="text-smoke">Searching…</p>}
+              {fe && <p className="wrap-break-word text-smoke">{fe}</p>}
+              {!fl && !fe && albums.length === 0 && (
+                <p className="text-smoke">No albums found.</p>
+              )}
+              <div className={grid}>
+                {albums.map((r) => (
+                  <ReleaseCard key={r.browseId} r={r} onOpen={openAlbum} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "artists" && (
+            <>
+              {fl && <p className="text-smoke">Searching…</p>}
+              {fe && <p className="wrap-break-word text-smoke">{fe}</p>}
+              {!fl && !fe && artists.length === 0 && (
+                <p className="text-smoke">No artists found.</p>
+              )}
+              <div className={grid}>
+                {artists.map((a) => (
+                  <button
+                    key={a.browseId}
+                    onClick={() => openArtist(a.browseId)}
+                    className="text-center"
+                  >
+                    <Cover
+                      src={a.cover}
+                      className="mx-auto aspect-square w-full rounded-full"
+                    />
+                    <div className="mt-2 truncate text-sm font-medium">
+                      {a.name}
+                    </div>
+                    <div className="truncate text-xs text-smoke">
+                      {a.subtitle}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

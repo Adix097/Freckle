@@ -672,6 +672,7 @@ export const usePlayer = create<Player>((set, get) => {
 
 type Search = {
   query: string;
+  submitted: string;
   results: Song[];
   loading: boolean;
   error: string | null;
@@ -681,6 +682,7 @@ type Search = {
 
 export const useSearch = create<Search>((set, get) => ({
   query: "",
+  submitted: "",
   results: [],
   loading: false,
   error: null,
@@ -688,7 +690,7 @@ export const useSearch = create<Search>((set, get) => ({
   run: async () => {
     const q = get().query.trim();
     if (!q) return;
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, submitted: q });
     try {
       set({
         results: await invoke<Song[]>("search_songs", { query: q }),

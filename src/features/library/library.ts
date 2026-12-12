@@ -49,7 +49,7 @@ const check = (r: { error: { message: string } | null }) => {
 
 const saveSongs = async (songs: Song[]) => {
   if (!songs.length) return;
-  const uniq = [...new Map(songs.map((s) => [s.id, s])).values()];
+  const uniq = [...new Map(songs.map((s) => [s.id, { id: s.id, title: s.title, artist: s.artist, album: s.album, duration: s.duration, cover: s.cover }])).values()];
   check(
     await supabase
       .from("songs")

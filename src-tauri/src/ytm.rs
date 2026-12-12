@@ -1,8 +1,9 @@
 use reqwest::Client;
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Song {
     id: String,
     title: String,
@@ -10,6 +11,8 @@ pub struct Song {
     album: Option<String>,
     duration: Option<u32>,
     cover: Option<String>,
+    artist_id: Option<String>,
+    album_id: Option<String>,
 }
 
 fn walk<'a>(v: &'a Value, out: &mut Vec<&'a Value>) {
@@ -33,8 +36,24 @@ fn column(item: &Value, col: usize) -> String {
         "/flexColumns/{col}/musicResponsiveListItemFlexColumnRenderer/text/runs"
     ))
     .and_then(|r| r.as_array())
-    .map(|r| r.iter().filter_map(|x| x["text"].as_str()).collect::<String>())
+    .map(|r| {
+        r.iter()
+            .filter_map(|x| x["text"].as_str())
+            .collect::<String>()
+    })
     .unwrap_or_default()
+}
+
+fn id_in(item: &Value, prefix: &str) -> Option<String> {
+    item.pointer("/flexColumns/1/musicResponsiveListItemFlexColumnRenderer/text/runs")?
+        .as_array()?
+        .iter()
+        .filter_map(|r| {
+            r.pointer("/navigationEndpoint/browseEndpoint/browseId")
+                .and_then(|b| b.as_str())
+        })
+        .find(|b| b.starts_with(prefix))
+        .map(|s| s.to_string())
 }
 
 fn secs(s: &str) -> Option<u32> {
@@ -46,7 +65,10 @@ fn secs(s: &str) -> Option<u32> {
 }
 
 fn parse(item: &Value) -> Option<Song> {
-    let id = item.pointer("/playlistItemData/videoId")?.as_str()?.to_string();
+    let id = item
+        .pointer("/playlistItemData/videoId")?
+        .as_str()?
+        .to_string();
     let title = column(item, 0);
     if title.is_empty() {
         return None;
@@ -54,7 +76,11 @@ fn parse(item: &Value) -> Option<Song> {
     let meta = column(item, 1);
     let parts: Vec<&str> = meta.split(" • ").collect();
     let artist = parts.first()?.to_string();
-    let album = if parts.len() >= 3 { Some(parts[1].to_string()) } else { None };
+    let album = if parts.len() >= 3 {
+        Some(parts[1].to_string())
+    } else {
+        None
+    };
     let duration = parts.last().and_then(|d| secs(d));
     let cover = item
         .pointer("/thumbnail/musicThumbnailRenderer/thumbnail/thumbnails")
@@ -71,7 +97,16 @@ fn parse(item: &Value) -> Option<Song> {
                 u.to_string()
             }
         });
-    Some(Song { id, title, artist, album, duration, cover })
+    Some(Song {
+        id,
+        title,
+        artist,
+        album,
+        duration,
+        cover,
+        artist_id: id_in(item, "UC"),
+        album_id: id_in(item, "MPRE"),
+    })
 }
 
 #[tauri::command]
@@ -88,7 +123,10 @@ pub async fn search_songs(query: String) -> Result<Vec<Song>, String> {
     let res: Value = Client::new()
         .post("https://music.youtube.com/youtubei/v1/search?prettyPrint=false")
         .header("Origin", "https://music.youtube.com")
-        .header("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
+        )
         .json(&body)
         .send()
         .await
