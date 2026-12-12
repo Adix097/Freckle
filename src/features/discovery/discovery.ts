@@ -51,7 +51,7 @@ export const useDiscovery = create<Disc>((set, get) => ({
     if (!id) return;
     const a = await supabase
       .from("songs")
-      .upsert(song, { onConflict: "id", ignoreDuplicates: true });
+      .upsert({ id: song.id, title: song.title, artist: song.artist, album: song.album, duration: song.duration, cover: song.cover }, { onConflict: "id", ignoreDuplicates: true });
     if (a.error) return;
     await supabase
       .from("history")

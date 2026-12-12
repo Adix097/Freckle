@@ -5,6 +5,8 @@ export type Song = {
   album: string | null;
   duration: number | null;
   cover: string | null;
+  artistId?: string | null;
+  albumId?: string | null;
 };
 
 export type Release = {
@@ -21,3 +23,14 @@ export type Lyrics = {
 };
 
 export type View = "home" | "dig" | "library" | "echo";
+
+export type ArtistHit = { browseId: string; name: string; subtitle: string; cover: string | null };
+
+export type ArtistPageData = {
+  name: string;
+  cover: string | null;
+  songs: Song[];
+  moreSongs: string | null;
+  albums: Release[];
+  singles: Release[];
+};
