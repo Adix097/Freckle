@@ -3,6 +3,7 @@ import { useSongMenu } from "@/lib/songMenu";
 import { usePlayer } from "@/features/player/store";
 import { useLibrary } from "@/features/library/library";
 import { useDiscovery } from "@/features/discovery/discovery";
+import { goAlbum, goArtist } from "@/features/discovery/find";
 import { useMobile } from "@/hooks/useMobile";
 import { Cover } from "@/components/shared/SongRow";
 
@@ -16,6 +17,7 @@ type Item = { label: string; run: () => void };
 export default function SongMenuHost() {
   const { song, anchor, ctx, close } = useSongMenu();
   const mobile = useMobile();
+
   useEffect(() => {
     if (!song) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -40,14 +42,12 @@ export default function SongMenuHost() {
     {
       label: "Add to queue",
       run: () => {
-        {
-          const st = usePlayer.getState();
-          if (st.queue.slice(st.index).some((x) => x.id === song.id)) {
-            note("Already in the queue");
-            return;
-          }
-          st.addToQueue(song);
+        const st = usePlayer.getState();
+        if (st.queue.slice(st.index).some((x) => x.id === song.id)) {
+          note("Already in the queue");
+          return;
         }
+        st.addToQueue(song);
         note("Added to queue");
       },
     },
@@ -55,7 +55,10 @@ export default function SongMenuHost() {
       label: "Add to playlist",
       run: () => useLibrary.getState().openAdd(song),
     },
-    ];
+  ];
+  if (song.album || song.albumId)
+    items.push({ label: "Go to album", run: () => void goAlbum(song) });
+  items.push({ label: "Go to artist", run: () => void goArtist(song) });
   if (ctx?.kind === "recent")
     items.push({
       label: "Remove from recently played",

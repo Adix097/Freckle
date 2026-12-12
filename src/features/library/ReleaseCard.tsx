@@ -1,0 +1,22 @@
+import type { Release } from "@/types";
+import { Cover } from "@/components/shared/SongRow";
+
+export default function ReleaseCard({
+  r,
+  onOpen,
+  className = "",
+}: {
+  r: Release;
+  onOpen: (r: Release) => void;
+  className?: string;
+}) {
+  return (
+    <button onClick={() => onOpen(r)} className={`text-left ${className}`}>
+      <Cover src={r.cover} className="aspect-square w-full rounded-xl" />
+      <div className="mt-2 truncate text-sm font-medium">{r.title}</div>
+      <div className="truncate text-xs text-smoke">
+        {r.artist ? `${r.artist} · ${r.kind}` : r.kind}
+      </div>
+    </button>
+  );
+}

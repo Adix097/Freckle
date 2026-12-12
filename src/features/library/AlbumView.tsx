@@ -4,6 +4,7 @@ import type { Release, Song } from "@/types";
 import { usePlayer } from "@/features/player/store";
 import { playShuffled } from "@/features/player/shuffle";
 import { SnakeShuffle } from "@/features/player/snakes";
+import { goArtist } from "@/features/discovery/find";
 import SongRow, { Cover } from "@/components/shared/SongRow";
 
 type Props = { release: Release; onBack: () => void };
@@ -24,7 +25,10 @@ export default function AlbumView({ release, onBack }: Props) {
       artist: release.artist,
       cover: release.cover,
     })
-      .then((s) => on && setSongs(s))
+      .then(
+        (s) =>
+          on && setSongs(s.map((x) => ({ ...x, albumId: release.browseId }))),
+      )
       .catch((e) => on && setErr(String(e)));
     return () => {
       on = false;
@@ -50,7 +54,14 @@ export default function AlbumView({ release, onBack }: Props) {
             {release.title}
           </h1>
           <div className="text-sm text-smoke">
-            {release.artist}
+            {release.artist && (
+              <button
+                onClick={() => goArtist({ artist: release.artist })}
+                className="hover:text-bone hover:underline"
+              >
+                {release.artist}
+              </button>
+            )}
             {songs ? ` · ${songs.length} songs` : ""}
           </div>
           {songs && songs.length > 0 && (
