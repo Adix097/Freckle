@@ -30,20 +30,20 @@ function Mini({ onOpen }: { onOpen: () => void }) {
   const frac = usePlayer((s) => (s.duration ? s.time / s.duration : 0));
   if (!song) return null;
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => e.key === "Enter" && onOpen()}
-      className="absolute inset-x-3 bottom-19 z-20 flex items-center gap-3 rounded-2xl bg-graphite p-2 pb-2.5 shadow-lg"
-    >
-      <Cover src={song.cover} className="size-11 shrink-0 rounded-lg" />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{song.title}</div>
-        <div className="truncate text-xs text-smoke">
-          {loading ? "Loading…" : song.artist}
-        </div>
-      </div>
+    <div className="absolute inset-x-3 bottom-[5.25rem] z-20 flex items-center gap-2 rounded-2xl border border-slate bg-graphite p-2 pb-2.5">
+      <button
+        onClick={onOpen}
+        aria-label={`Open player: ${song.title}`}
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+      >
+        <Cover src={song.cover} className="size-11 shrink-0 rounded-xl" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{song.title}</span>
+          <span className="block truncate text-xs text-smoke">
+            {loading ? "Loading…" : song.artist}
+          </span>
+        </span>
+      </button>
       <Heart song={song} />
       <button
         aria-label={playing ? "Pause" : "Play"}
@@ -51,7 +51,7 @@ function Mini({ onOpen }: { onOpen: () => void }) {
           e.stopPropagation();
           toggle();
         }}
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-bone text-ink"
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-bone text-ink transition-transform active:scale-95"
       >
         {playing ? <PauseIcon /> : <PlayIcon />}
       </button>
@@ -72,27 +72,30 @@ export default function MobileShell({ view, setView, children }: Props) {
   const hasSong = usePlayer((s) => s.queue.length > 0);
   return (
     <div className="scheme-dark relative flex h-dvh flex-col overflow-hidden bg-ink font-sans text-bone">
-      <header className="flex h-12 shrink-0 items-center justify-between px-4">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate/70 px-5">
         <Logo />
         <AvatarButton />
       </header>
       <main
         key={view}
-        className={`min-h-0 flex-1 overflow-y-auto px-4 ${hasSong ? "pb-40" : "pb-24"}`}
+        className={`min-h-0 flex-1 overflow-y-auto px-5 pt-1 ${hasSong ? "pb-44" : "pb-28"} scrollbar-none`}
       >
         {children}
       </main>
       <Mini onOpen={() => setFull(true)} />
-      <nav className="absolute inset-x-3 bottom-3 z-30 flex h-14 items-center justify-around rounded-full border border-slate bg-graphite/95 backdrop-blur">
+      <nav className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex h-16 items-center justify-around rounded-full border border-slate bg-graphite">
         {NAV.map(([k, name, Icon]) => (
           <button
             key={k}
             aria-label={name}
             aria-current={view === k}
             onClick={() => setView(k)}
-            className={`grid h-11 w-14 place-items-center rounded-full ${view === k ? "bg-bone text-ink" : "text-smoke"}`}
+            className={`flex h-12 min-w-14 flex-col items-center justify-center gap-0.5 rounded-full px-2 transition-colors ${view === k ? "bg-bone text-ink" : "text-smoke hover:text-bone"}`}
           >
-            <Icon />
+            <Icon className="size-4" />
+            <span className="text-[9px] font-bold uppercase tracking-[0.1em]">
+              {name}
+            </span>
           </button>
         ))}
       </nav>

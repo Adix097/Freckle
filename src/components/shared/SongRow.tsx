@@ -12,7 +12,12 @@ export function Cover({
   className?: string;
 }) {
   return src ? (
-    <img src={src} alt="" className={`object-cover ${className}`} />
+    <img
+      src={src}
+      alt=""
+      className={`object-cover grayscale ${className}`}
+      loading="lazy"
+    />
   ) : (
     <div className={`bg-slate ${className}`} />
   );
@@ -40,7 +45,7 @@ export default function SongRow({
   const open = useSongMenu((s) => s.open);
   return (
     <div
-      className={`flex items-center gap-1 rounded-xl pr-1 hover:bg-graphite ${active ? "bg-graphite" : ""}`}
+      className={`group flex items-center gap-1 rounded-xl border border-transparent pr-1 transition-colors hover:border-slate hover:bg-graphite ${active ? "border-slate bg-graphite" : ""}`}
     >
       <button
         onClick={onClick}
@@ -48,7 +53,9 @@ export default function SongRow({
       >
         <Cover src={song.cover} className="size-11 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium">{song.title}</div>
+          <div className="truncate text-sm font-semibold group-hover:text-bone">
+            {song.title}
+          </div>
           <div className="truncate text-xs text-smoke">
             {song.artist}
             {song.album ? ` · ${song.album}` : ""}

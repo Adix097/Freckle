@@ -29,14 +29,14 @@ export default function Deck() {
   const toggle = useUi((s) => s.toggle);
 
   return (
-    <footer className="grid grid-cols-[1fr_1.5fr_1fr] items-center gap-5 border-t border-slate bg-ink px-6">
+    <footer className="grid h-full grid-cols-[minmax(0,1fr)_minmax(280px,1.5fr)_minmax(0,1fr)] items-center gap-5 border-t border-slate bg-ink px-5 min-[1200px]:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        <div className="relative size-14 shrink-0">
+        <div className="relative grid size-14 shrink-0 place-items-center rounded-full border border-slate p-1">
           <Cover
             src={song?.cover ?? null}
-            className={`size-14 animate-[spin_8s_linear_infinite] rounded-full ${p.playing ? "" : "[animation-play-state:paused]"}`}
+            className={`size-full animate-[spin_8s_linear_infinite] rounded-full ${p.playing ? "" : "[animation-play-state:paused]"}`}
           />
-          <span className="absolute inset-[42%] rounded-full bg-ink" />
+          <span className="absolute inset-[43%] rounded-full border border-slate bg-ink" />
         </div>
         <div className="min-w-0">
           {p.inRoom && <Label className="text-ash">Echo</Label>}
@@ -54,7 +54,7 @@ export default function Deck() {
         {song && <Heart song={song} />}
       </div>
 
-      <div className="flex flex-col items-center gap-0.5">
+      <div className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-0.5">
         <div className="flex items-center gap-3">
           <ShuffleButton />
           <button
@@ -89,8 +89,8 @@ export default function Deck() {
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 text-ash">
-        <VolumeIcon />
+      <div className="flex min-w-0 items-center justify-end gap-2 text-ash min-[1200px]:gap-3">
+        <VolumeIcon className="hidden size-5 min-[1100px]:block" />
         <input
           type="range"
           min={0}
@@ -99,7 +99,7 @@ export default function Deck() {
           value={p.volume}
           onChange={(e) => p.setVolume(Number(e.target.value))}
           aria-label="Volume"
-          className="w-24 accent-bone"
+          className="hidden w-20 accent-bone min-[1100px]:block min-[1280px]:w-24"
         />
         <button
           onClick={() => toggle(wide)}

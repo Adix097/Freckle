@@ -92,17 +92,19 @@ function Shell() {
         <div className="scheme-dark grid h-dvh grid-rows-[64px_1fr_88px] overflow-hidden bg-ink font-sans text-bone">
           <TopBar view={view} setView={go} />
           <div
-            className={`grid min-h-0 gap-4 px-4 pb-3 ${showSide ? "grid-cols-[1fr_300px]" : "grid-cols-1"}`}
+            className={`grid min-h-0 gap-4 px-4 pb-3 ${showSide ? "grid-cols-[minmax(0,1fr)_300px]" : "grid-cols-1"}`}
           >
-            <main className="min-h-0 overflow-y-auto px-2 pb-6">{page}</main>
-            {showSide && <SidePanel />}
+            <main className="min-h-0 overflow-y-auto px-2 pb-8 scrollbar-none">
+              <div className="mx-auto w-full max-w-[1440px]">{page}</div>
+            </main>
+            {showSide && <SidePanel docked />}
           </div>
           <Deck />
         </div>
       )}
       {!mobile && !wide && deckNarrow && (
         <div
-          className="fixed inset-x-0 bottom-22 top-0 z-40 bg-ink/70"
+          className="fixed inset-x-0 bottom-[88px] top-16 z-40 bg-ink/70"
           onClick={closeNarrow}
         >
           <div

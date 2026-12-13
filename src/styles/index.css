@@ -21,4 +21,43 @@
     font-family: var(--font-sans);
     color-scheme: dark;
   }
+
+  body {
+    min-width: 320px;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  ::selection {
+    background: var(--color-bone);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-bone);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .engraved-surface {
+    border: 1px solid var(--color-slate);
+    background: var(--color-graphite);
+  }
+
+  .section-heading {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+
+  .micro-label {
+    color: var(--color-smoke);
+    font-family: var(--font-display);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
 }
