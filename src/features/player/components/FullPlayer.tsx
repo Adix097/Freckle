@@ -34,6 +34,28 @@ export default function FullPlayer({
   const [tab, setTab] = useState(0);
   const song = p.queue[p.index];
   const frac = p.duration ? p.time / p.duration : 0;
+  const songDetails = (
+    <div className="flex min-w-0 items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-base font-semibold leading-snug">
+          {song?.title}
+        </div>
+        <div className="truncate text-sm text-smoke">
+          {p.error ? p.error : p.loading ? "Loading…" : song?.artist}
+        </div>
+      </div>
+      {song && <Heart song={song} />}
+      {song && (
+        <button
+          aria-label="Add to playlist"
+          onClick={() => openAdd(song)}
+          className="grid size-9 shrink-0 place-items-center text-smoke hover:text-bone"
+        >
+          <PlusIcon />
+        </button>
+      )}
+    </div>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +90,7 @@ export default function FullPlayer({
               key={t}
               onClick={() => setTab(i)}
               aria-pressed={tab === i}
-              className={`rounded-full px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors ${tab === i ? "bg-bone text-ink" : "text-smoke hover:text-bone"}`}
+              className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ash ${tab === i ? "bg-bone text-ink" : "text-smoke hover:text-bone"}`}
             >
               {t}
             </button>
@@ -79,16 +101,17 @@ export default function FullPlayer({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === 0 && (
-          <div className="grid h-full place-items-center">
+          <div className="flex h-full flex-col items-center justify-center gap-6 py-6">
             <div
-              className="overflow-hidden rounded-2xl border border-slate bg-graphite p-1"
-              style={{ width: "min(100%, 44dvh)" }}
+              className="w-full max-w-[400px]"
+              style={{ width: "min(100%, 42dvh, 400px)" }}
             >
               <Cover
                 src={song?.cover ?? null}
-                className="aspect-square w-full rounded-xl"
+                className="aspect-square w-full rounded-2xl"
               />
             </div>
+            <div className="w-full max-w-[400px]">{songDetails}</div>
           </div>
         )}
         {tab === 1 && <LyricsPanel />}
@@ -113,27 +136,8 @@ export default function FullPlayer({
         )}
       </div>
 
-      <div className="shrink-0 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
-        <div className="mb-1 flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-lg font-bold leading-tight">
-              {song?.title}
-            </div>
-            <div className="truncate text-sm text-smoke">
-              {p.error ? p.error : p.loading ? "Loading…" : song?.artist}
-            </div>
-          </div>
-          {song && <Heart song={song} />}
-          {song && (
-            <button
-              aria-label="Add to playlist"
-              onClick={() => openAdd(song)}
-              className="grid size-9 shrink-0 place-items-center text-smoke hover:text-bone"
-            >
-              <PlusIcon />
-            </button>
-          )}
-        </div>
+      <div className="shrink-0 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-3">
+        {tab !== 0 && <div className="mb-1">{songDetails}</div>}
         <Seek value={frac} onSeek={p.seek} touch />
         <div className="flex justify-between font-display text-xs tabular-nums text-smoke">
           <span>{fmt(p.time)}</span>
