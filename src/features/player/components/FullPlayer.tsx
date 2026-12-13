@@ -114,7 +114,7 @@ export default function FullPlayer({
             >
               <Cover
                 src={song?.cover ?? null}
-                className="aspect-square w-full rounded-md border border-white/15"
+                className="aspect-square w-full rounded-full border border-white/15"
               />
               <span className="absolute size-2 rounded-full border border-black/50 bg-bone/80" />
             </div>
