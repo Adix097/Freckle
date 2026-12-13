@@ -3,12 +3,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0e0e0e;
+  --color-ink: #000000;
   --color-graphite: #1a1a1a;
-  --color-slate: #2c2c2c;
+  --color-slate: #2e2e2e;
   --color-smoke: #8a8a8a;
-  --color-ash: #c2c2c2;
-  --color-bone: #f2f2f2;
+  --color-ash: #b3b3b3;
+  --color-bone: #f4f4f4;
   --font-display: "Space Grotesk Variable", "Arial Black", sans-serif;
   --font-sans: "DM Sans Variable", system-ui, sans-serif;
 }

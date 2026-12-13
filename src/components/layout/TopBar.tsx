@@ -8,7 +8,7 @@ import { SearchIcon } from "@/components/shared/icons";
 
 const tabs: [View, string][] = [
   ["home", "Home"],
-  ["dig", "Dig"],
+  ["dig", "Search"],
   ["library", "Library"],
   ["echo", "Echo"],
 ];
@@ -25,18 +25,22 @@ export default function TopBar({ view, setView }: Props) {
   return (
     <header className="flex items-center gap-5 px-5">
       <Logo />
-      <nav className="mx-auto flex rounded-full bg-graphite p-1">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex rounded-full border border-slate bg-graphite p-1 shadow-[inset_0_1px_0_0_rgb(138_138_138/0.4)]"
+      >
         {tabs.map(([k, name]) => (
           <button
             key={k}
             onClick={() => setView(k)}
-            className={`rounded-full px-5 py-1.5 text-sm ${view === k ? "bg-bone font-bold text-ink" : "text-smoke hover:text-bone"}`}
+            aria-current={view === k ? "page" : undefined}
+            className={`rounded-full px-5 py-1.5 text-sm transition-colors ${view === k ? "bg-bone font-bold text-ink" : "text-smoke hover:text-bone"}`}
           >
             {name}
           </button>
         ))}
       </nav>
-      <label className="flex w-64 items-center gap-2 rounded-full bg-graphite px-4 py-2 text-smoke focus-within:text-bone">
+      <label className="flex w-64 items-center gap-2 rounded-full border border-slate bg-graphite px-4 py-2 text-smoke focus-within:border-ash focus-within:text-bone">
         <SearchIcon className="size-4" />
         <input
           ref={input}
@@ -49,7 +53,7 @@ export default function TopBar({ view, setView }: Props) {
             }
             if (e.key === "Escape") clear();
           }}
-          placeholder="Search songs, albums, artists"
+          placeholder="Search"
           className="w-full bg-transparent text-sm text-bone outline-none placeholder:text-smoke"
         />
         {query && <ClearButton onClick={clear} />}

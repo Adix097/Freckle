@@ -17,7 +17,7 @@ class MainActivity : TauriActivity() {
       navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
     )
     super.onCreate(savedInstanceState)
-    window.decorView.setBackgroundColor(Color.parseColor("#0E0E0E"))
+    window.decorView.setBackgroundColor(Color.parseColor("#000000"))
     val r = findViewById<View>(android.R.id.content)
     root = r
     ViewCompat.setOnApplyWindowInsetsListener(r) { v, insets ->
