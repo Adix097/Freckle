@@ -35,9 +35,9 @@ export default function FullPlayer({
   const song = p.queue[p.index];
   const frac = p.duration ? p.time / p.duration : 0;
   const songDetails = (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-3">
       <div className="min-w-0 flex-1">
-        <div className="truncate text-base font-semibold leading-snug">
+        <div className="truncate text-lg font-semibold leading-snug">
           {song?.title}
         </div>
         <div className="truncate text-sm text-smoke">
@@ -49,7 +49,7 @@ export default function FullPlayer({
         <button
           aria-label="Add to playlist"
           onClick={() => openAdd(song)}
-          className="grid size-9 shrink-0 place-items-center text-smoke hover:text-bone"
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-slate text-smoke transition-colors hover:bg-graphite hover:text-bone"
         >
           <PlusIcon />
         </button>
@@ -74,54 +74,69 @@ export default function FullPlayer({
 
   return (
     <div
-      className={`absolute inset-0 z-40 flex flex-col bg-ink px-5 pt-[env(safe-area-inset-top)] transition-all duration-300 ${open ? "translate-y-0" : "invisible translate-y-full"}`}
+      className={`absolute inset-0 z-40 flex flex-col bg-[radial-gradient(ellipse_at_50%_16%,#202020_0%,#0b0b0b_48%,#000_100%)] px-5 pt-[env(safe-area-inset-top)] transition-all duration-300 ${open ? "translate-y-0" : "invisible translate-y-full"}`}
     >
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate/70">
         <button
           onClick={onClose}
-          aria-label="Close player"
-          className="grid size-10 place-items-center rounded-full text-ash transition-colors hover:bg-graphite hover:text-bone"
+          aria-label="Minimize player"
+          className="grid size-10 place-items-center rounded-full border border-slate text-ash transition-colors hover:bg-graphite hover:text-bone"
         >
           <ChevronDownIcon />
         </button>
-        <div className="flex rounded-full border border-slate bg-graphite p-1 text-xs">
+        <div
+          role="group"
+          aria-label="Player sections"
+          className="flex h-full items-center gap-5"
+        >
           {TABS.map((t, i) => (
             <button
               key={t}
               onClick={() => setTab(i)}
               aria-pressed={tab === i}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ash ${tab === i ? "bg-bone text-ink" : "text-smoke hover:text-bone"}`}
+              className={`h-full border-b-2 pt-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ash ${tab === i ? "border-bone text-bone" : "border-transparent text-smoke hover:text-bone"}`}
             >
               {t}
             </button>
           ))}
         </div>
-        <div className="size-10" />
+        <span className="micro-label w-10 text-right">A-side</span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        className={`flex min-h-0 flex-1 flex-col items-center overflow-y-auto py-5 ${tab === 0 ? "justify-center" : "justify-start"}`}
+      >
         {tab === 0 && (
-          <div className="flex h-full flex-col items-center justify-center gap-6 py-6">
+          <div className="flex w-full max-w-[400px] flex-col items-center gap-6">
             <div
-              className="w-full max-w-[400px]"
-              style={{ width: "min(100%, 42dvh, 400px)" }}
+              className={`vinyl-surface relative grid aspect-square w-[min(78vw,38dvh,360px)] shrink-0 place-items-center rounded-full p-[10%] ${p.playing ? "animate-[spin_24s_linear_infinite]" : ""}`}
+              style={{ animationPlayState: p.playing ? "running" : "paused" }}
             >
               <Cover
                 src={song?.cover ?? null}
-                className="aspect-square w-full rounded-2xl"
+                className="aspect-square w-full rounded-md border border-white/15"
               />
+              <span className="absolute size-2 rounded-full border border-black/50 bg-bone/80" />
             </div>
-            <div className="w-full max-w-[400px]">{songDetails}</div>
+            <div className="w-full">{songDetails}</div>
           </div>
         )}
-        {tab === 1 && <LyricsPanel />}
+        {tab === 1 && (
+          <div className="w-full max-w-[520px]">
+            <LyricsPanel />
+          </div>
+        )}
         {tab === 2 && (
-          <div className="pb-4">
-            <div className="px-2 pb-1 text-xs text-smoke">Now playing</div>
+          <div className="w-full max-w-[520px]">
+            <div className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.12em] text-smoke">
+              Now playing
+            </div>
             {song && (
               <SongRow song={song} active onClick={() => {}} showTime={false} />
             )}
-            <div className="px-2 pb-1 pt-3 text-xs text-smoke">Next up</div>
+            <div className="mb-3 mt-7 font-display text-sm font-semibold uppercase tracking-[0.12em] text-smoke">
+              Next in the coil
+            </div>
             {p.queue.map((s, i) =>
               i > p.index ? (
                 <SongRow
@@ -136,43 +151,45 @@ export default function FullPlayer({
         )}
       </div>
 
-      <div className="shrink-0 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-3">
-        {tab !== 0 && <div className="mb-1">{songDetails}</div>}
-        <Seek value={frac} onSeek={p.seek} touch />
-        <div className="flex justify-between font-display text-xs tabular-nums text-smoke">
-          <span>{fmt(p.time)}</span>
-          <span>{fmt(p.duration)}</span>
-        </div>
-        <div className="mt-2 flex items-center justify-between px-1">
-          <ShuffleButton />
-          <button
-            onClick={p.prev}
-            aria-label="Previous"
-            className="p-1.5 text-bone"
-          >
-            <PrevIcon className="size-7" />
-          </button>
-          <SkipButton sec={-10} />
-          <button
-            onClick={p.toggle}
-            aria-label={p.playing ? "Pause" : "Play"}
-            className="grid size-16 place-items-center rounded-full bg-bone text-ink"
-          >
-            {p.playing ? (
-              <PauseIcon className="size-7" />
-            ) : (
-              <PlayIcon className="size-7" />
-            )}
-          </button>
-          <SkipButton sec={10} />
-          <button
-            onClick={p.next}
-            aria-label="Next"
-            className="p-1.5 text-bone"
-          >
-            <NextIcon className="size-7" />
-          </button>
-          <RepeatButton />
+      <div className="shrink-0 border-t border-slate/70 bg-ink/75 pt-3 pb-[calc(1.75rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto w-full max-w-[520px]">
+          {tab !== 0 && <div className="mb-2">{songDetails}</div>}
+          <Seek value={frac} onSeek={p.seek} touch />
+          <div className="flex justify-between font-display text-xs tabular-nums text-smoke">
+            <span>{fmt(p.time)}</span>
+            <span>{fmt(p.duration)}</span>
+          </div>
+          <div className="mt-3 flex items-center justify-between px-1">
+            <ShuffleButton />
+            <button
+              onClick={p.prev}
+              aria-label="Previous"
+              className="grid size-10 place-items-center text-ash transition-colors hover:text-bone"
+            >
+              <PrevIcon className="size-6" />
+            </button>
+            <SkipButton sec={-10} />
+            <button
+              onClick={p.toggle}
+              aria-label={p.playing ? "Pause" : "Play"}
+              className="grid size-[68px] place-items-center rounded-full bg-bone text-ink transition-transform active:scale-95"
+            >
+              {p.playing ? (
+                <PauseIcon className="size-7" />
+              ) : (
+                <PlayIcon className="size-7" />
+              )}
+            </button>
+            <SkipButton sec={10} />
+            <button
+              onClick={p.next}
+              aria-label="Next"
+              className="grid size-10 place-items-center text-ash transition-colors hover:text-bone"
+            >
+              <NextIcon className="size-6" />
+            </button>
+            <RepeatButton />
+          </div>
         </div>
       </div>
     </div>

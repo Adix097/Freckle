@@ -59,4 +59,16 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
+
+  .vinyl-surface {
+    background: repeating-radial-gradient(
+      circle at center,
+      #111 0 2px,
+      #242424 3px,
+      #111 4px 7px
+    );
+    box-shadow:
+      inset 0 0 0 1px #444,
+      0 24px 60px rgb(0 0 0 / 0.35);
+  }
 }
