@@ -15,7 +15,7 @@ export function Cover({
     <img
       src={src}
       alt=""
-      className={`object-cover grayscale ${className}`}
+      className={`object-cover ${className}`}
       loading="lazy"
     />
   ) : (
