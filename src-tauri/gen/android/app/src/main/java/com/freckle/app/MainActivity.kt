@@ -9,6 +9,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
+  private var root: View? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -16,15 +18,26 @@ class MainActivity : TauriActivity() {
     )
     super.onCreate(savedInstanceState)
     window.decorView.setBackgroundColor(Color.parseColor("#0E0E0E"))
-    val root = findViewById<View>(android.R.id.content)
-    ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-      val b = insets.getInsets(
-        WindowInsetsCompat.Type.systemBars() or
-          WindowInsetsCompat.Type.displayCutout() or
-          WindowInsetsCompat.Type.ime()
+    val r = findViewById<View>(android.R.id.content)
+    root = r
+    ViewCompat.setOnApplyWindowInsetsListener(r) { v, insets ->
+      val bars = insets.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
       )
-      v.setPadding(b.left, b.top, b.right, b.bottom)
+      val imeBottom =
+        if (insets.isVisible(WindowInsetsCompat.Type.ime())) insets.getInsets(WindowInsetsCompat.Type.ime()).bottom else 0
+      v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, imeBottom))
       WindowInsetsCompat.CONSUMED
     }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    root?.let { ViewCompat.requestApplyInsets(it) }
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus) root?.let { ViewCompat.requestApplyInsets(it) }
   }
 }
