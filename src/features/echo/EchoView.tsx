@@ -17,14 +17,15 @@ function Landing() {
   const [code, setCode] = useState("");
   const busy = status === "joining";
   return (
-    <div className="mx-auto max-w-sm pt-10 text-center">
-      <div className="mx-auto mb-5 grid size-20 place-items-center rounded-full border border-slate text-bone">
+    <div className="mx-auto max-w-md pt-12 text-center min-[900px]:pt-20">
+      <div className="mx-auto mb-5 grid size-20 place-items-center rounded-full border border-slate bg-graphite text-bone">
         <EchoIcon className="size-9" />
       </div>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">
+      <p className="micro-label mb-2">Listen together</p>
+      <h1 className="font-display text-4xl font-bold tracking-tight">
         Echo
       </h1>
-      <p className="mb-6 mt-3 text-sm text-ash">
+      <p className="mx-auto mb-7 mt-3 max-w-sm text-sm leading-6 text-ash">
         Listen together. Everyone hears the same song at the same time, and
         anyone can control the music.
       </p>
@@ -40,7 +41,7 @@ function Landing() {
           e.preventDefault();
           if (code.length === 6) join(code);
         }}
-        className="mt-4 flex gap-2"
+        className="mt-4 flex gap-2 rounded-full border border-slate bg-graphite p-1"
       >
         <input
           value={code}
@@ -54,7 +55,7 @@ function Landing() {
           }
           placeholder="Enter code"
           aria-label="Echo code"
-          className="min-w-0 flex-1 rounded-full border border-slate bg-ink px-4 py-2.5 text-center text-sm tracking-[0.3em] outline-none placeholder:tracking-normal placeholder:text-smoke focus:border-ash"
+          className="min-w-0 flex-1 rounded-full bg-transparent px-4 py-2.5 text-center text-sm tracking-[0.3em] outline-none placeholder:tracking-normal placeholder:text-smoke focus-visible:outline-none"
         />
         <button
           disabled={busy || code.length !== 6}
@@ -77,11 +78,11 @@ function Room({ onFindSongs }: { onFindSongs: () => void }) {
   const cur = q.findIndex((e) => e.eid === state.current);
 
   return (
-    <div className="pt-4">
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+    <div className="space-y-6 pt-5 min-[900px]:pt-7">
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate bg-graphite p-5 min-[900px]:p-7">
         <div>
-          <div className="text-xs text-smoke">Echo code</div>
-          <div className="font-display text-3xl font-extrabold tracking-[0.2em]">
+          <div className="micro-label mb-1">Listening room</div>
+          <div className="font-display text-3xl font-bold tracking-[0.16em]">
             {room.code}
           </div>
         </div>
@@ -91,13 +92,13 @@ function Room({ onFindSongs }: { onFindSongs: () => void }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="rounded-full border border-slate px-4 py-1.5 text-xs text-ash hover:text-bone"
+          className="rounded-full border border-slate px-4 py-2 text-xs font-bold uppercase tracking-[0.1em] text-ash transition-colors hover:bg-ink hover:text-bone"
         >
           {copied ? "Copied" : "Copy code"}
         </button>
         <button
           onClick={() => leave()}
-          className={`${btnGhost} ml-auto py-1.5`}
+          className={`${btnGhost} ml-auto py-2`}
         >
           Leave
         </button>
@@ -107,32 +108,36 @@ function Room({ onFindSongs }: { onFindSongs: () => void }) {
       )}
       {error && <p className="mb-3 text-sm text-ash">{error}</p>}
 
-      <div className="mb-1 text-xs text-smoke">{members.length} listening</div>
-      <div className="mb-6 flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {members.map((m) => (
-          <div
-            key={m.id}
-            className="flex w-14 shrink-0 flex-col items-center gap-1"
-          >
-            <Avatar url={m.avatar} name={m.name ?? "?"} className="size-11" />
-            <span className="w-full truncate text-center text-[11px] text-smoke">
-              {m.name ?? "Someone"}
-            </span>
-          </div>
-        ))}
+      <div className="rounded-2xl border border-slate bg-graphite p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="section-heading">Listening now</h2>
+          <span className="micro-label">{members.length} listening</span>
+        </div>
+        <div className="flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {members.map((m) => (
+            <div
+              key={m.id}
+              className="flex w-14 shrink-0 flex-col items-center gap-1"
+            >
+              <Avatar url={m.avatar} name={m.name ?? "?"} className="size-11" />
+              <span className="w-full truncate text-center text-[11px] text-smoke">
+                {m.name ?? "Someone"}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-display text-lg font-semibold tracking-tight">
-          Queue
-        </h2>
-        <button
-          onClick={onFindSongs}
-          className="rounded-full bg-bone px-4 py-1.5 text-sm font-bold text-ink"
-        >
-          Find songs
-        </button>
-      </div>
+      <section className="rounded-2xl border border-slate bg-graphite p-4 min-[900px]:p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="section-heading">Queue</h2>
+          <button
+            onClick={onFindSongs}
+            className="rounded-full bg-bone px-4 py-2 text-xs font-bold uppercase tracking-[0.1em] text-ink transition-transform hover:scale-[1.02]"
+          >
+            Find songs
+          </button>
+        </div>
 
       {q.length === 0 ? (
         <p className="text-smoke">
@@ -143,7 +148,7 @@ function Room({ onFindSongs }: { onFindSongs: () => void }) {
         q.map((e, i) => (
           <div
             key={e.eid}
-            className={`flex items-center gap-1 rounded-xl pr-1 hover:bg-graphite ${i === cur ? "bg-graphite" : ""}`}
+            className={`flex items-center gap-1 rounded-xl border border-transparent pr-1 transition-colors hover:border-slate hover:bg-ink ${i === cur ? "border-slate bg-ink" : ""}`}
           >
             <button
               onClick={() => act("jump", { eid: e.eid })}
@@ -192,6 +197,7 @@ function Room({ onFindSongs }: { onFindSongs: () => void }) {
           </div>
         ))
       )}
+      </section>
     </div>
   );
 }

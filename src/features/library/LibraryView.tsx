@@ -23,7 +23,7 @@ const pcover = (p: Playlist) => p.cover ?? p.songs[0]?.cover ?? null;
 function LikedArt({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`grid place-items-center rounded-2xl bg-linear-to-br from-bone to-smoke text-ink ${className}`}
+      className={`grid place-items-center rounded-2xl border border-slate bg-graphite text-bone ${className}`}
     >
       <HeartIcon className="size-1/3" filled />
     </div>
@@ -44,17 +44,22 @@ function Tile({
   onClick: () => void;
 }) {
   return (
-    <button onClick={onClick} className="text-left">
-      <div className="relative">
+    <button
+      onClick={onClick}
+      className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate bg-graphite p-3 text-left transition-colors hover:bg-slate min-[900px]:block min-[900px]:p-3"
+    >
+      <div className="relative size-14 shrink-0 min-[900px]:mb-3 min-[900px]:aspect-square min-[900px]:size-auto">
         {art}
         {pinned && (
-          <span className="absolute left-2 top-2 grid size-6 place-items-center rounded-full bg-ink/80 text-bone">
+          <span className="absolute left-1 top-1 grid size-6 place-items-center rounded-full border border-slate bg-ink/90 text-bone min-[900px]:left-2 min-[900px]:top-2">
             <PinIcon className="size-3.5" />
           </span>
         )}
       </div>
-      <div className="mt-2 truncate text-sm font-medium">{name}</div>
-      <div className="text-xs text-smoke">{count} songs</div>
+      <div className="min-w-0 flex-1 min-[900px]:w-full">
+        <div className="truncate text-sm font-semibold">{name}</div>
+        <div className="text-xs text-smoke">{count} songs</div>
+      </div>
     </button>
   );
 }
@@ -129,7 +134,7 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
       <div className="pt-4">
         <button
           onClick={onBack}
-          className="mb-3 text-sm text-smoke hover:text-bone"
+          className="micro-label mb-3 transition-colors hover:text-bone"
         >
           ‹ Library
         </button>
@@ -164,19 +169,19 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
     "w-full rounded-xl border border-slate bg-ink px-3 py-2 text-sm outline-none focus:border-ash";
 
   return (
-    <div className="pt-4">
+    <div className="space-y-5 pt-5">
       <button
         onClick={onBack}
-        className="mb-3 text-sm text-smoke hover:text-bone"
+        className="micro-label transition-colors hover:text-bone"
       >
         ‹ Library
       </button>
-      <div className="mb-5 flex items-end gap-4 min-[900px]:gap-5">
+      <div className="flex items-end gap-4 min-[900px]:gap-6">
         <div className="flex shrink-0 flex-col items-start gap-2">
           {pl ? (
             <Cover
               src={pcover(pl)}
-              className="size-28 rounded-2xl min-[900px]:size-36"
+              className="size-28 rounded-2xl border border-slate min-[900px]:size-40"
             />
           ) : (
             <LikedArt className="size-28 min-[900px]:size-36" />
@@ -252,18 +257,18 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
             </div>
           ) : (
             <>
-              <h1 className="font-display text-2xl font-extrabold tracking-tight min-[900px]:text-3xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight min-[900px]:text-4xl">
                 {pl ? pl.name : "Liked Songs"}
               </h1>
               {pl?.description && (
                 <p className="mt-1 text-sm text-ash">{pl.description}</p>
               )}
               <div className="text-sm text-smoke">{songs.length} songs</div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {shown.length > 0 && (
                   <>
                     <button
-                      className="rounded-full bg-bone px-6 py-2 font-bold text-ink"
+                      className="rounded-full bg-bone px-6 py-2.5 text-sm font-bold text-ink transition-transform hover:scale-[1.02]"
                       onClick={() => play(shown[0], shown)}
                     >
                       Play
@@ -327,7 +332,7 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
       </div>
 
       {!editing && songs.length > 0 && (
-        <label className="mb-3 flex items-center gap-2 rounded-full bg-graphite px-4 py-2.5 text-smoke focus-within:text-bone">
+        <label className="flex items-center gap-3 rounded-full border border-slate bg-graphite px-4 py-3 text-smoke focus-within:border-ash focus-within:text-bone">
           <SearchIcon className="size-4" />
           <input
             value={q}
@@ -391,48 +396,89 @@ export default function LibraryView() {
   );
 
   return (
-    <div className="pt-4">
-      <div className="mb-4 flex items-center">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight min-[900px]:text-3xl">
-          Your library
-        </h1>
+    <div className="space-y-8 pt-5 min-[900px]:pt-7">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="micro-label mb-1">Collection</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight">
+            Library
+          </h1>
+        </div>
         <button
           onClick={() => openNew(null)}
-          className="ml-auto rounded-full bg-bone px-4 py-1.5 text-sm font-bold text-ink"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-bone text-ink transition-transform hover:scale-105"
+          aria-label="Create playlist"
         >
-          New playlist
+          <PlusIcon />
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-4 min-[900px]:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
-        <Tile
-          name="Liked Songs"
-          count={liked.length}
-          pinned={likedPinned}
+
+      <div className="grid gap-3 min-[640px]:grid-cols-[1.4fr_1fr]">
+        <button
           onClick={() => setOpen("liked")}
-          art={<LikedArt className="aspect-square w-full" />}
-        />
-        {ordered.map((p) => (
-          <Tile
-            key={p.id}
-            name={p.name}
-            count={p.songs.length}
-            pinned={pinIds.includes(p.id)}
-            onClick={() => setOpen(p.id)}
-            art={
-              <Cover
-                src={pcover(p)}
-                className="aspect-square w-full rounded-2xl"
-              />
-            }
-          />
-        ))}
-        <button onClick={() => openNew(null)} className="text-left">
-          <div className="grid aspect-square place-items-center rounded-2xl border border-dashed border-smoke text-smoke">
-            <PlusIcon />
-          </div>
-          <div className="mt-2 text-sm font-medium">Create playlist</div>
+          className="group relative flex min-h-36 items-end justify-between rounded-2xl border border-slate bg-graphite p-5 text-left transition-colors hover:bg-slate min-[900px]:min-h-44 min-[900px]:p-7"
+        >
+          <span>
+            <span className="micro-label mb-2 block">Your favorites</span>
+            <span className="block font-display text-2xl font-bold tracking-tight min-[900px]:text-3xl">
+              Liked Songs
+            </span>
+            <span className="mt-1 block text-sm text-smoke">
+              {liked.length} tracks in your collection
+            </span>
+          </span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-full border border-slate bg-ink text-bone">
+            <HeartIcon className="size-6" filled />
+          </span>
+          {likedPinned && (
+            <span className="absolute right-4 top-4 text-smoke">
+              <PinIcon className="size-4" />
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => openNew(null)}
+          className="flex min-h-36 items-end justify-between rounded-2xl border border-dashed border-slate bg-ink p-5 text-left text-ash transition-colors hover:border-ash hover:bg-graphite hover:text-bone min-[900px]:min-h-44 min-[900px]:p-7"
+        >
+          <span>
+            <span className="block font-display text-xl font-semibold text-bone">
+              New playlist
+            </span>
+            <span className="mt-1 block text-sm">Curate a new collection</span>
+          </span>
+          <PlusIcon />
         </button>
       </div>
+
+      <section>
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 className="section-heading">Pinned & recent</h2>
+          <span className="micro-label">{ordered.length} playlists</span>
+        </div>
+        {ordered.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate px-4 py-6 text-sm text-smoke">
+            Create a playlist to start building your collection.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 min-[900px]:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] min-[900px]:gap-4">
+            {ordered.map((p) => (
+              <Tile
+                key={p.id}
+                name={p.name}
+                count={p.songs.length}
+                pinned={pinIds.includes(p.id)}
+                onClick={() => setOpen(p.id)}
+                art={
+                  <Cover
+                    src={pcover(p)}
+                    className="size-full rounded-xl border border-slate"
+                  />
+                }
+              />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

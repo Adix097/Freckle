@@ -65,10 +65,10 @@ export default function ArtistView({
     "rounded-full border border-slate px-4 py-2 text-sm text-ash hover:text-bone";
 
   return (
-    <div className="pt-4">
+    <div className="space-y-5 pt-5 min-[900px]:pt-7">
       <button
         onClick={onBack}
-        className="mb-3 text-sm text-smoke hover:text-bone"
+        className="micro-label transition-colors hover:text-bone"
       >
         ‹ Back
       </button>
@@ -76,20 +76,20 @@ export default function ArtistView({
       {!data && !err && <p className="text-smoke">Loading…</p>}
       {data && (
         <>
-          <div className="mb-6 flex items-end gap-4 min-[900px]:gap-5">
+          <div className="flex items-end gap-4 min-[900px]:gap-6">
             <Cover
               src={data.cover}
-              className="size-28 shrink-0 rounded-full min-[900px]:size-40"
+              className="size-28 shrink-0 rounded-full border border-slate min-[900px]:size-44"
             />
             <div className="min-w-0">
-              <div className="text-xs text-smoke">Artist</div>
-              <h1 className="font-display text-2xl font-extrabold tracking-tight min-[900px]:text-4xl">
+              <div className="micro-label">Artist</div>
+              <h1 className="font-display text-2xl font-bold tracking-tight min-[900px]:text-4xl">
                 {data.name}
               </h1>
               {songs.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
-                    className="rounded-full bg-bone px-6 py-2 font-bold text-ink"
+                    className="rounded-full bg-bone px-6 py-2.5 text-sm font-bold text-ink transition-transform hover:scale-[1.02]"
                     onClick={() => play(songs[0], songs)}
                   >
                     Play

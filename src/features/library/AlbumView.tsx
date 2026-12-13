@@ -37,21 +37,21 @@ export default function AlbumView({ release, onBack }: Props) {
   }, [release.browseId]);
 
   return (
-    <div className="pt-4">
+    <div className="space-y-5 pt-5 min-[900px]:pt-7">
       <button
         onClick={onBack}
-        className="mb-3 text-sm text-smoke hover:text-bone"
+        className="micro-label transition-colors hover:text-bone"
       >
         ‹ Back
       </button>
-      <div className="mb-5 flex items-end gap-4 min-[900px]:gap-5">
+      <div className="flex items-end gap-4 min-[900px]:gap-6">
         <Cover
           src={release.cover}
-          className="size-28 shrink-0 rounded-2xl min-[900px]:size-40"
+          className="size-28 shrink-0 rounded-2xl border border-slate min-[900px]:size-44"
         />
         <div className="min-w-0">
-          <div className="text-xs text-smoke">{release.kind}</div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight min-[900px]:text-3xl">
+          <div className="micro-label">{release.kind}</div>
+          <h1 className="font-display text-2xl font-bold tracking-tight min-[900px]:text-4xl">
             {release.title}
           </h1>
           <div className="text-sm text-smoke">
@@ -66,9 +66,9 @@ export default function AlbumView({ release, onBack }: Props) {
             {songs ? ` · ${songs.length} songs` : ""}
           </div>
           {songs && songs.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <button
-                className="rounded-full bg-bone px-6 py-2 font-bold text-ink"
+                className="rounded-full bg-bone px-6 py-2.5 text-sm font-bold text-ink transition-transform hover:scale-[1.02]"
                 onClick={() => play(songs[0], songs)}
               >
                 Play
