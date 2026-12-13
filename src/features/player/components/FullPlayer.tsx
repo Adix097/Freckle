@@ -6,7 +6,11 @@ import Seek from "@/features/player/components/Seek";
 import Heart from "@/components/shared/Heart";
 import LyricsPanel from "@/features/player/components/LyricsPanel";
 import SongRow, { Cover } from "@/components/shared/SongRow";
-import { RepeatButton, ShuffleButton, SkipButton } from "@/features/player/components/Modes";
+import {
+  RepeatButton,
+  ShuffleButton,
+  SkipButton,
+} from "@/features/player/components/Modes";
 import {
   ChevronDownIcon,
   NextIcon,
@@ -48,22 +52,23 @@ export default function FullPlayer({
 
   return (
     <div
-      className={`absolute inset-0 z-40 flex flex-col bg-linear-to-b from-slate to-ink px-5 transition-all duration-300 ${open ? "translate-y-0" : "invisible translate-y-full"}`}
+      className={`absolute inset-0 z-40 flex flex-col bg-ink px-5 pt-[env(safe-area-inset-top)] transition-all duration-300 ${open ? "translate-y-0" : "invisible translate-y-full"}`}
     >
-      <div className="flex h-12 shrink-0 items-center justify-between">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate">
         <button
           onClick={onClose}
           aria-label="Close player"
-          className="grid size-10 place-items-center text-ash"
+          className="grid size-10 place-items-center rounded-full text-ash transition-colors hover:bg-graphite hover:text-bone"
         >
           <ChevronDownIcon />
         </button>
-        <div className="flex rounded-full bg-graphite/80 p-1 text-xs">
+        <div className="flex rounded-full border border-slate bg-graphite p-1 text-xs">
           {TABS.map((t, i) => (
             <button
               key={t}
               onClick={() => setTab(i)}
-              className={`rounded-full px-4 py-1.5 ${tab === i ? "bg-bone font-bold text-ink" : "text-smoke"}`}
+              aria-pressed={tab === i}
+              className={`rounded-full px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors ${tab === i ? "bg-bone text-ink" : "text-smoke hover:text-bone"}`}
             >
               {t}
             </button>
@@ -75,10 +80,13 @@ export default function FullPlayer({
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === 0 && (
           <div className="grid h-full place-items-center">
-            <div style={{ width: "min(100%, 44dvh)" }}>
+            <div
+              className="overflow-hidden rounded-2xl border border-slate bg-graphite p-1"
+              style={{ width: "min(100%, 44dvh)" }}
+            >
               <Cover
                 src={song?.cover ?? null}
-                className="aspect-square w-full rounded-3xl shadow-2xl"
+                className="aspect-square w-full rounded-xl"
               />
             </div>
           </div>
@@ -105,7 +113,7 @@ export default function FullPlayer({
         )}
       </div>
 
-      <div className="shrink-0 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-3">
+      <div className="shrink-0 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
         <div className="mb-1 flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <div className="truncate font-display text-lg font-bold leading-tight">
@@ -127,13 +135,17 @@ export default function FullPlayer({
           )}
         </div>
         <Seek value={frac} onSeek={p.seek} touch />
-        <div className="flex justify-between text-xs text-smoke">
+        <div className="flex justify-between font-display text-xs tabular-nums text-smoke">
           <span>{fmt(p.time)}</span>
           <span>{fmt(p.duration)}</span>
         </div>
         <div className="mt-2 flex items-center justify-between px-1">
           <ShuffleButton />
-          <button onClick={p.prev} aria-label="Previous" className="p-1.5 text-bone">
+          <button
+            onClick={p.prev}
+            aria-label="Previous"
+            className="p-1.5 text-bone"
+          >
             <PrevIcon className="size-7" />
           </button>
           <SkipButton sec={-10} />
@@ -142,10 +154,18 @@ export default function FullPlayer({
             aria-label={p.playing ? "Pause" : "Play"}
             className="grid size-16 place-items-center rounded-full bg-bone text-ink"
           >
-            {p.playing ? <PauseIcon className="size-7" /> : <PlayIcon className="size-7" />}
+            {p.playing ? (
+              <PauseIcon className="size-7" />
+            ) : (
+              <PlayIcon className="size-7" />
+            )}
           </button>
           <SkipButton sec={10} />
-          <button onClick={p.next} aria-label="Next" className="p-1.5 text-bone">
+          <button
+            onClick={p.next}
+            aria-label="Next"
+            className="p-1.5 text-bone"
+          >
             <NextIcon className="size-7" />
           </button>
           <RepeatButton />

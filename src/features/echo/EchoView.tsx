@@ -139,64 +139,67 @@ function Room({ onFindSongs }: { onFindSongs: () => void }) {
           </button>
         </div>
 
-      {q.length === 0 ? (
-        <p className="text-smoke">
-          Nothing queued yet. Find songs and use the ⋯ menu, then Add to queue
-          or Play next.
-        </p>
-      ) : (
-        q.map((e, i) => (
-          <div
-            key={e.eid}
-            className={`flex items-center gap-1 rounded-xl border border-transparent pr-1 transition-colors hover:border-slate hover:bg-ink ${i === cur ? "border-slate bg-ink" : ""}`}
-          >
-            <button
-              onClick={() => act("jump", { eid: e.eid })}
-              className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left"
+        {q.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate px-4 py-6 text-sm text-smoke">
+            Nothing queued yet. Find songs and use the ⋯ menu, then Add to queue
+            or Play next.
+          </p>
+        ) : (
+          q.map((e, i) => (
+            <div
+              key={e.eid}
+              className={`flex items-center gap-1 rounded-xl border border-transparent pr-1 transition-colors hover:border-slate hover:bg-ink ${i === cur ? "border-slate bg-ink" : ""}`}
             >
-              <Cover
-                src={e.song.cover}
-                className="size-11 shrink-0 rounded-lg"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">
-                  {e.song.title}
+              <button
+                onClick={() => act("jump", { eid: e.eid })}
+                className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left"
+              >
+                <Cover
+                  src={e.song.cover}
+                  className="size-11 shrink-0 rounded-lg"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">
+                    {e.song.title}
+                  </div>
+                  <div className="truncate text-xs text-smoke">
+                    {e.song.artist} · Added by {e.name}
+                  </div>
                 </div>
-                <div className="truncate text-xs text-smoke">
-                  {e.song.artist} · Added by {e.name}
-                </div>
-              </div>
-            </button>
-            <button
-              aria-label="Move up"
-              disabled={i === 0}
-              onClick={() =>
-                act("move", { eid: e.eid, after: i >= 2 ? q[i - 2].eid : null })
-              }
-              className={small}
-            >
-              <ChevronUpIcon />
-            </button>
-            <button
-              aria-label="Move down"
-              disabled={i === q.length - 1}
-              onClick={() =>
-                act("move", { eid: e.eid, after: q[i + 1]?.eid ?? null })
-              }
-              className={small}
-            >
-              <ChevronDownIcon />
-            </button>
-            <button
-              aria-label="Remove"
-              onClick={() => act("remove", { eid: e.eid })}
-              className={small}
-            >
-              ✕
-            </button>
-          </div>
-        ))
-      )}
+              </button>
+              <button
+                aria-label="Move up"
+                disabled={i === 0}
+                onClick={() =>
+                  act("move", {
+                    eid: e.eid,
+                    after: i >= 2 ? q[i - 2].eid : null,
+                  })
+                }
+                className={small}
+              >
+                <ChevronUpIcon />
+              </button>
+              <button
+                aria-label="Move down"
+                disabled={i === q.length - 1}
+                onClick={() =>
+                  act("move", { eid: e.eid, after: q[i + 1]?.eid ?? null })
+                }
+                className={small}
+              >
+                <ChevronDownIcon />
+              </button>
+              <button
+                aria-label="Remove"
+                onClick={() => act("remove", { eid: e.eid })}
+                className={small}
+              >
+                ✕
+              </button>
+            </div>
+          ))
+        )}
       </section>
     </div>
   );

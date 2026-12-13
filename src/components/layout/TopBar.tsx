@@ -41,25 +41,25 @@ export default function TopBar({ view, setView }: Props) {
         ))}
       </nav>
       <div className="flex min-w-0 items-center justify-self-end gap-3">
-      <label className="flex w-36 items-center gap-2 rounded-full border border-slate bg-graphite px-3 py-2 text-smoke transition-colors focus-within:border-ash focus-within:text-bone min-[1200px]:w-64 min-[1200px]:px-4">
-        <SearchIcon className="size-4" />
-        <input
-          ref={input}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              run();
-              setView("dig");
-            }
-            if (e.key === "Escape") clear();
-          }}
-          placeholder="Search"
-          className="w-full bg-transparent text-sm text-bone outline-none placeholder:text-smoke"
-        />
-        {query && <ClearButton onClick={clear} />}
-      </label>
-      <AvatarButton />
+        <label className="flex w-36 items-center gap-2 rounded-full border border-slate bg-graphite px-3 py-2 text-smoke transition-colors focus-within:border-ash focus-within:text-bone min-[1200px]:w-64 min-[1200px]:px-4">
+          <SearchIcon className="size-4" />
+          <input
+            ref={input}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                run();
+                setView("dig");
+              }
+              if (e.key === "Escape") clear();
+            }}
+            placeholder="Search"
+            className="w-full bg-transparent text-sm text-bone outline-none placeholder:text-smoke"
+          />
+          {query && <ClearButton onClick={clear} />}
+        </label>
+        <AvatarButton />
       </div>
     </header>
   );

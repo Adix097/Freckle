@@ -17,7 +17,7 @@ export function Field({
       <span className="mb-1.5 block text-xs text-ash">{label}</span>
       <input
         {...props}
-        className="w-full rounded-xl border border-slate bg-ink px-3.5 py-3 text-sm text-bone outline-none placeholder:text-smoke focus:border-ash"
+        className="w-full rounded-xl border border-slate bg-ink px-3.5 py-3 text-sm text-bone outline-none transition-colors placeholder:text-smoke focus:border-ash"
       />
     </label>
   );
@@ -36,7 +36,7 @@ export default function Modal({ title, onClose, children }: Props) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex bg-ink/80 backdrop-blur-sm ${mobile ? "items-end" : "items-center justify-center"}`}
+      className={`fixed inset-0 z-50 flex bg-ink/80 ${mobile ? "items-end" : "items-center justify-center"}`}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

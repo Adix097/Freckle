@@ -5,7 +5,7 @@ import { useAuth } from "@/features/auth/auth";
 type Mode = "login" | "signup" | "code" | "forgot" | "reset";
 
 const inputCls =
-  "w-full rounded-xl border border-slate bg-graphite px-4 py-3 outline-none focus:border-ash";
+  "w-full rounded-full border border-slate bg-ink px-4 py-3 text-sm text-bone outline-none transition-colors placeholder:text-smoke focus:border-ash";
 
 const titles: Record<Mode, string> = {
   login: "Welcome back",
@@ -96,12 +96,25 @@ export default function AuthScreen() {
   }[mode];
 
   return (
-    <div className="scheme-dark grid h-screen place-items-center bg-ink px-4 font-sans text-bone">
-      <form onSubmit={submit} className="w-full max-w-sm">
-        <div className="mb-8 flex justify-center"><Logo big /></div>
-        <h1 className="mb-1 font-display text-xl font-semibold tracking-tight">
+    <div className="scheme-dark grid min-h-dvh place-items-center overflow-y-auto bg-ink px-4 py-8 font-sans text-bone">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-md rounded-3xl border border-slate bg-graphite p-6 min-[640px]:p-9"
+      >
+        <div className="mb-7 flex justify-center">
+          <Logo big />
+        </div>
+        <p className="micro-label mb-2 text-center">Archival listening</p>
+        <h1 className="mb-1 text-center font-display text-2xl font-bold tracking-tight">
           {titles[mode]}
         </h1>
+        <p className="mb-6 text-center text-sm text-smoke">
+          {mode === "login"
+            ? "Sign in to your Freckle account"
+            : mode === "signup"
+              ? "Create your Freckle account"
+              : "Secure access to your listening archive"}
+        </p>
         {(mode === "code" || mode === "reset") && (
           <p className="mb-4 text-sm text-smoke">We sent a code to {email}.</p>
         )}
@@ -110,58 +123,84 @@ export default function AuthScreen() {
             We will email you a code to set a new password.
           </p>
         )}
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-4">
           {mode === "signup" && (
-            <input
-              className={inputCls}
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-            />
+            <label className="block">
+              <span className="micro-label mb-2 ml-3 block">Your name</span>
+              <input
+                className={inputCls}
+                aria-label="Your name"
+                placeholder="Your name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+              />
+            </label>
           )}
           {mode !== "code" && mode !== "reset" && (
-            <input
-              className={inputCls}
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoFocus={mode !== "signup"}
-            />
+            <label className="block">
+              <span className="micro-label mb-2 ml-3 block">Email</span>
+              <input
+                className={inputCls}
+                type="email"
+                aria-label="Email"
+                placeholder="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus={mode !== "signup"}
+              />
+            </label>
           )}
           {(mode === "code" || mode === "reset") && (
-            <input
-              className={`${inputCls} tracking-[0.4em]`}
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="Code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              autoFocus
-            />
+            <label className="block">
+              <span className="micro-label mb-2 ml-3 block">
+                Verification code
+              </span>
+              <input
+                className={`${inputCls} tracking-[0.4em]`}
+                inputMode="numeric"
+                aria-label="Verification code"
+                maxLength={10}
+                placeholder="Code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                autoFocus
+              />
+            </label>
           )}
           {(mode === "login" || mode === "signup" || mode === "reset") && (
-            <input
-              className={inputCls}
-              type="password"
-              placeholder={
-                mode === "reset" ? "New password (8+ characters)" : "Password"
-              }
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <label className="block">
+              <span className="micro-label mb-2 ml-3 block">
+                {mode === "reset" ? "New password" : "Password"}
+              </span>
+              <input
+                className={inputCls}
+                type="password"
+                aria-label={mode === "reset" ? "New password" : "Password"}
+                placeholder={
+                  mode === "reset"
+                    ? "New password (8+ characters)"
+                    : "Password"
+                }
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
           )}
         </div>
-        {err && <p className="mt-3 wrap-break-word text-sm text-ash">{err}</p>}
+        {err && (
+          <p role="alert" className="mt-3 wrap-break-word text-sm text-ash">
+            {err}
+          </p>
+        )}
         {info && <p className="mt-3 text-sm text-bone">{info}</p>}
         <button
           disabled={busy}
-          className="mt-5 w-full rounded-full bg-bone py-3 font-bold text-ink disabled:opacity-50"
+          className="mt-5 w-full rounded-full bg-bone py-3.5 font-bold text-ink transition-transform hover:scale-[1.01] disabled:pointer-events-none disabled:opacity-50"
         >
           {busy ? "Please wait…" : button}
         </button>
-        <div className="mt-4 flex flex-col items-center gap-2 text-sm text-smoke">
+        <div className="mt-5 flex flex-col items-center gap-3 text-sm text-smoke">
           {mode === "login" && (
             <>
               <button
