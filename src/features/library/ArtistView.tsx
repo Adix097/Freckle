@@ -1,3 +1,4 @@
+import PinButton from "@/features/library/PinButton";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { ArtistPageData, Song } from "@/types";
@@ -100,6 +101,7 @@ export default function ArtistView({
                     <SnakeShuffle className="size-5" />
                     Shuffle
                   </button>
+                  <PinButton pin={{ kind: "artist", ref: id, title: data.name, subtitle: null, cover: data.cover }} />
                 </div>
               )}
             </div>

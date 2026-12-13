@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { usePlayer, useSearch } from "@/features/player/store";
 import { useDiscovery } from "@/features/discovery/discovery";
 import { useFind } from "@/features/discovery/find";
-import { useLibrary, type Playlist } from "@/features/library/library";
+import { useLibrary } from "@/features/library/library";
 import { usePins } from "@/features/library/pins";
 import ReleaseCard from "@/features/library/ReleaseCard";
 import { useNav } from "@/lib/nav";
@@ -10,7 +10,10 @@ import { useMobile } from "@/hooks/useMobile";
 import { ask } from "@/lib/dialog";
 import type { Release } from "@/types";
 import SongRow, { Cover } from "@/components/shared/SongRow";
-import { SearchIcon } from "@/components/shared/icons";
+import ClearButton from "@/components/shared/ClearButton";
+import { HeartIcon, SearchIcon } from "@/components/shared/icons";
+
+type Tile = { key: string; name: string; art: ReactNode; onClick: () => void };
 
 export function Home({
   onOpen,
@@ -30,10 +33,8 @@ export function Home({
   const { queue, index, play } = usePlayer();
   const current = queue[index]?.id;
   const playlists = useLibrary((s) => s.playlists);
-  const pinIds = usePins((s) => s.ids);
-  const pinned = pinIds
-    .map((id) => playlists.find((p) => p.id === id))
-    .filter((p): p is Playlist => !!p);
+  const pins = usePins((s) => s.items);
+  const { openArtist } = useNav();
 
   useEffect(() => {
     loadReleases();
@@ -41,26 +42,74 @@ export function Home({
     usePins.getState().load();
   }, [loadReleases, loadRecent]);
 
+  const tiles: Tile[] = [];
+  for (const p of pins) {
+    if (p.kind === "playlist") {
+      const pl = playlists.find((x) => x.id === p.ref);
+      if (!pl) continue;
+      tiles.push({
+        key: `pl-${p.ref}`,
+        name: pl.name,
+        art: (
+          <Cover
+            src={pl.cover ?? pl.songs[0]?.cover ?? null}
+            className="size-12 shrink-0 rounded-lg"
+          />
+        ),
+        onClick: () => onPlaylist(p.ref),
+      });
+    } else if (p.kind === "liked") {
+      tiles.push({
+        key: "liked",
+        name: "Liked Songs",
+        art: (
+          <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-linear-to-br from-bone to-smoke text-ink">
+            <HeartIcon className="size-5" filled />
+          </div>
+        ),
+        onClick: () => onPlaylist("liked"),
+      });
+    } else if (p.kind === "album") {
+      tiles.push({
+        key: `al-${p.ref}`,
+        name: p.title ?? "Album",
+        art: <Cover src={p.cover} className="size-12 shrink-0 rounded-lg" />,
+        onClick: () =>
+          onOpen({
+            browseId: p.ref,
+            title: p.title ?? "Album",
+            artist: p.subtitle ?? "",
+            kind: "Album",
+            cover: p.cover,
+          }),
+      });
+    } else {
+      tiles.push({
+        key: `ar-${p.ref}`,
+        name: p.title ?? "Artist",
+        art: <Cover src={p.cover} className="size-12 shrink-0 rounded-full" />,
+        onClick: () => openArtist(p.ref),
+      });
+    }
+  }
+
   return (
     <div className="pt-2 min-[900px]:pt-4">
-      {pinned.length > 0 && (
+      {tiles.length > 0 && (
         <>
           <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">
-            Pinned playlists
+            Pinned
           </h2>
           <div className="mb-8 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
-            {pinned.map((p) => (
+            {tiles.map((t) => (
               <button
-                key={p.id}
-                onClick={() => onPlaylist(p.id)}
+                key={t.key}
+                onClick={t.onClick}
                 className="flex items-center gap-3 rounded-xl bg-graphite p-2 text-left hover:bg-slate"
               >
-                <Cover
-                  src={p.cover ?? p.songs[0]?.cover ?? null}
-                  className="size-12 shrink-0 rounded-lg"
-                />
+                {t.art}
                 <span className="min-w-0 truncate text-sm font-medium">
-                  {p.name}
+                  {t.name}
                 </span>
               </button>
             ))}
@@ -195,6 +244,7 @@ export function Dig() {
             placeholder="Songs, albums, artists"
             className="w-full bg-transparent text-bone outline-none placeholder:text-smoke"
           />
+          {query && <ClearButton onClick={() => setQuery("")} />}
         </label>
       )}
 

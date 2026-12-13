@@ -1,3 +1,4 @@
+import { usePins } from "@/features/library/pins";
 import { useEffect, useState } from "react";
 import type { View } from "@/types";
 import { useAuth } from "@/features/auth/auth";
@@ -44,6 +45,7 @@ function Shell() {
   useEffect(() => {
     useLibrary.setState({ liked: [], likedIds: new Set(), playlists: [] });
     useDiscovery.setState({ recent: [] });
+    usePins.setState({ items: [], ids: [] });
     useProfile.setState({ avatar: null });
     useNav.getState().clear();
     useLibrary.getState().load();

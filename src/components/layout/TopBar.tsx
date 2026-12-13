@@ -1,7 +1,9 @@
-import Logo from "@/components/shared/Logo";
-import { AvatarButton } from "@/features/profile/Account";
+import { useRef } from "react";
 import { useSearch } from "@/features/player/store";
-import type { View } from "@/types/index";
+import type { View } from "@/types";
+import { AvatarButton } from "@/features/profile/Account";
+import Logo from "@/components/shared/Logo";
+import ClearButton from "@/components/shared/ClearButton";
 import { SearchIcon } from "@/components/shared/icons";
 
 const tabs: [View, string][] = [
@@ -15,6 +17,11 @@ type Props = { view: View; setView: (v: View) => void };
 
 export default function TopBar({ view, setView }: Props) {
   const { query, setQuery, run } = useSearch();
+  const input = useRef<HTMLInputElement>(null);
+  const clear = () => {
+    setQuery("");
+    input.current?.focus();
+  };
   return (
     <header className="flex items-center gap-5 px-5">
       <Logo />
@@ -32,6 +39,7 @@ export default function TopBar({ view, setView }: Props) {
       <label className="flex w-64 items-center gap-2 rounded-full bg-graphite px-4 py-2 text-smoke focus-within:text-bone">
         <SearchIcon className="size-4" />
         <input
+          ref={input}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -39,10 +47,12 @@ export default function TopBar({ view, setView }: Props) {
               run();
               setView("dig");
             }
+            if (e.key === "Escape") clear();
           }}
-          placeholder="Search songs, artists"
+          placeholder="Search songs, albums, artists"
           className="w-full bg-transparent text-sm text-bone outline-none placeholder:text-smoke"
         />
+        {query && <ClearButton onClick={clear} />}
       </label>
       <AvatarButton />
     </header>

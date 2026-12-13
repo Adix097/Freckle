@@ -1,3 +1,4 @@
+import PinButton from "@/features/library/PinButton";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Release, Song } from "@/types";
@@ -79,6 +80,7 @@ export default function AlbumView({ release, onBack }: Props) {
                 <SnakeShuffle className="size-5" />
                 Shuffle
               </button>
+              <PinButton pin={{ kind: "album", ref: release.browseId, title: release.title, subtitle: release.artist, cover: release.cover }} />
             </div>
           )}
         </div>

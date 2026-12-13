@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLibrary, type Playlist } from "@/features/library/library";
 import { useLibNav } from "@/features/library/nav";
 import { usePins } from "@/features/library/pins";
+import PinButton from "@/features/library/PinButton";
 import { usePlayer } from "@/features/player/store";
 import { playShuffled } from "@/features/player/shuffle";
 import { SnakeShuffle } from "@/features/player/snakes";
@@ -112,7 +113,6 @@ function EditRow({
 
 function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
   const lib = useLibrary();
-  const pins = usePins();
   const { queue, index, play } = usePlayer();
   const current = queue[index]?.id;
   const pl = id === "liked" ? null : lib.playlists.find((p) => p.id === id);
@@ -146,7 +146,6 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
           .includes(needle),
       )
     : songs;
-  const pinned = pl ? pins.ids.includes(pl.id) : false;
 
   const startEdit = () => {
     setName(pl!.name);
@@ -278,16 +277,17 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
                     </button>
                   </>
                 )}
-                {pl && (
+                {pl ? (
                   <>
-                    <button
-                      onClick={() => pins.toggle(pl.id)}
-                      className={`${outline} flex items-center gap-2`}
-                      aria-pressed={pinned}
-                    >
-                      <PinIcon className="size-4" />
-                      {pinned ? "Unpin" : "Pin to Home"}
-                    </button>
+                    <PinButton
+                      pin={{
+                        kind: "playlist",
+                        ref: pl.id,
+                        title: pl.name,
+                        subtitle: null,
+                        cover: pcover(pl),
+                      }}
+                    />
                     <button onClick={startEdit} className={outline}>
                       Edit
                     </button>
@@ -309,6 +309,16 @@ function PlaylistPage({ id, onBack }: { id: string; onBack: () => void }) {
                       Delete
                     </button>
                   </>
+                ) : (
+                  <PinButton
+                    pin={{
+                      kind: "liked",
+                      ref: "liked",
+                      title: "Liked Songs",
+                      subtitle: null,
+                      cover: null,
+                    }}
+                  />
                 )}
               </div>
             </>
@@ -367,6 +377,7 @@ export default function LibraryView() {
   const { liked, playlists, openNew } = useLibrary();
   const { open, setOpen } = useLibNav();
   const pinIds = usePins((s) => s.ids);
+  const likedPinned = usePins((s) => s.items.some((p) => p.kind === "liked"));
 
   useEffect(() => {
     usePins.getState().load();
@@ -396,6 +407,7 @@ export default function LibraryView() {
         <Tile
           name="Liked Songs"
           count={liked.length}
+          pinned={likedPinned}
           onClick={() => setOpen("liked")}
           art={<LikedArt className="aspect-square w-full" />}
         />
