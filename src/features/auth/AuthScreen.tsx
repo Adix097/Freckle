@@ -5,7 +5,7 @@ import { useAuth } from "@/features/auth/auth";
 type Mode = "login" | "signup" | "code" | "forgot" | "reset";
 
 const inputCls =
-  "w-full rounded-full border border-slate bg-ink px-4 py-3 text-sm text-bone outline-none transition-colors placeholder:text-smoke focus:border-ash";
+  "w-full rounded-[14px] border border-slate/80 bg-black/25 px-4 py-3.5 text-sm text-bone outline-none transition-colors placeholder:text-smoke focus:border-serpent-dim";
 
 const titles: Record<Mode, string> = {
   login: "Welcome back",
@@ -96,19 +96,19 @@ export default function AuthScreen() {
   }[mode];
 
   return (
-    <div className="scheme-dark grid min-h-dvh place-items-center overflow-y-auto bg-ink px-4 py-8 font-sans text-bone">
+    <div className="scheme-dark app-backdrop grid min-h-dvh place-items-center overflow-y-auto px-4 py-8 font-sans text-bone">
       <form
         onSubmit={submit}
-        className="w-full max-w-md rounded-3xl border border-slate bg-graphite p-6 min-[640px]:p-9"
+        className="relative w-full max-w-md rounded-lg border border-slate/80 bg-graphite p-6 min-[640px]:p-9"
       >
-        <div className="mb-7 flex justify-center">
+        <div className="mb-7">
           <Logo big />
         </div>
-        <p className="micro-label mb-2 text-center">Archival listening</p>
-        <h1 className="mb-1 text-center font-display text-2xl font-bold tracking-tight">
+        <p className="micro-label mb-2">Freckle account</p>
+        <h1 className="mb-1 font-display text-[2rem] font-bold leading-tight tracking-[-0.045em]">
           {titles[mode]}
         </h1>
-        <p className="mb-6 text-center text-sm text-smoke">
+        <p className="mb-6 text-sm text-smoke">
           {mode === "login"
             ? "Sign in to your Freckle account"
             : mode === "signup"
@@ -196,7 +196,7 @@ export default function AuthScreen() {
         {info && <p className="mt-3 text-sm text-bone">{info}</p>}
         <button
           disabled={busy}
-          className="mt-5 w-full rounded-full bg-bone py-3.5 font-bold text-ink transition-transform hover:scale-[1.01] disabled:pointer-events-none disabled:opacity-50"
+          className="mt-5 w-full rounded-md bg-serpent py-3.5 font-bold text-ink disabled:pointer-events-none disabled:opacity-50"
         >
           {busy ? "Please wait…" : button}
         </button>

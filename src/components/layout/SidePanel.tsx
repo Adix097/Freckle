@@ -12,10 +12,8 @@ export default function SidePanel({ docked = false }: { docked?: boolean }) {
 
   return (
     <aside
-      className={`flex h-full min-h-0 flex-col border-slate bg-graphite ${
-        docked
-          ? "rounded-none border-y-0 border-r-0 border-l p-4"
-          : "rounded-3xl border p-3"
+      className={`flex h-full min-h-0 flex-col bg-graphite ${
+        docked ? "border-l border-slate/70 p-4" : "rounded-lg border border-slate p-3"
       }`}
     >
       <div className="mb-4 flex shrink-0 rounded-full border border-slate bg-ink p-1">

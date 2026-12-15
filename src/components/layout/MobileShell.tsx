@@ -71,7 +71,7 @@ export default function MobileShell({ view, setView, children }: Props) {
   const [full, setFull] = useState(false);
   const hasSong = usePlayer((s) => s.queue.length > 0);
   return (
-    <div className="scheme-dark relative flex h-dvh flex-col overflow-hidden bg-ink font-sans text-bone">
+    <div className="scheme-dark app-backdrop relative flex h-dvh flex-col overflow-hidden font-sans text-bone">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate/70 px-5">
         <Logo />
         <AvatarButton />
@@ -83,14 +83,14 @@ export default function MobileShell({ view, setView, children }: Props) {
         {children}
       </main>
       <Mini onOpen={() => setFull(true)} />
-      <nav className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex h-16 items-center justify-around rounded-full border border-slate bg-graphite">
+      <nav className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(4.25rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-slate/70 bg-ink pt-2 pb-[env(safe-area-inset-bottom)]">
         {NAV.map(([k, name, Icon]) => (
           <button
             key={k}
             aria-label={name}
             aria-current={view === k}
             onClick={() => setView(k)}
-            className={`flex h-12 min-w-14 flex-col items-center justify-center gap-0.5 rounded-full px-2 transition-colors ${view === k ? "bg-bone text-ink" : "text-smoke hover:text-bone"}`}
+            className={`flex h-12 min-w-14 flex-col items-center justify-center gap-0.5 border-t-2 px-2 transition-colors ${view === k ? "border-serpent text-bone" : "border-transparent text-smoke"}`}
           >
             <Icon className="size-4" />
             <span className="text-[9px] font-bold uppercase tracking-[0.1em]">

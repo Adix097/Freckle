@@ -13,7 +13,7 @@ export default function ReleaseCard({
   return (
     <button
       onClick={() => onOpen(r)}
-      className={`group rounded-2xl border border-slate bg-graphite p-2 text-left transition-colors hover:bg-slate ${className}`}
+      className={`coil-card relative group rounded-lg border border-slate/80 bg-graphite p-2 text-left ${className}`}
     >
       <Cover
         src={r.cover}

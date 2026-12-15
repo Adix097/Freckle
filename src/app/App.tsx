@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { View } from "@/types";
 import { useAuth } from "@/features/auth/auth";
 import AuthScreen from "@/features/auth/AuthScreen";
@@ -16,6 +16,7 @@ import { useMobile } from "@/hooks/useMobile";
 import { useMedia } from "@/hooks/useMedia";
 import TopBar from "@/components/layout/TopBar";
 import SidePanel from "@/components/layout/SidePanel";
+import LeftNav from "@/components/layout/LeftNav";
 import MobileShell from "@/components/layout/MobileShell";
 import Deck from "@/features/player/components/Deck";
 import LibraryView from "@/features/library/LibraryView";
@@ -31,7 +32,10 @@ function Shell() {
   const wide = useMedia("(min-width: 1024px)");
   const deckWide = useUi((s) => s.wide);
   const deckNarrow = useUi((s) => s.narrow);
+  const queueWidth = useUi((s) => s.queueWidth);
+  const setQueueWidth = useUi((s) => s.setQueueWidth);
   const closeNarrow = useUi((s) => s.closeNarrow);
+  const resizingQueue = useRef(false);
   const [view, setView] = useState<View>("home");
   const stack = useNav((s) => s.stack);
   const { openAlbum, back } = useNav();
@@ -89,15 +93,44 @@ function Shell() {
           {page}
         </MobileShell>
       ) : (
-        <div className="scheme-dark grid h-dvh grid-rows-[64px_1fr_88px] overflow-hidden bg-ink font-sans text-bone">
-          <TopBar view={view} setView={go} />
+        <div className="scheme-dark app-backdrop grid h-dvh grid-rows-[64px_minmax(0,1fr)_88px] overflow-hidden font-sans text-bone">
+          <TopBar setView={go} />
           <div
-            className={`grid min-h-0 gap-4 px-4 pb-3 ${showSide ? "grid-cols-[minmax(0,1fr)_300px]" : "grid-cols-1"}`}
+            className="relative grid min-h-0 gap-0"
+            style={{
+              gridTemplateColumns: showSide
+                ? `184px minmax(0,1fr) ${queueWidth}px`
+                : "184px minmax(0,1fr)",
+            }}
           >
-            <main className="min-h-0 overflow-y-auto px-2 pb-8 scrollbar-none">
-              <div className="mx-auto w-full max-w-[1440px]">{page}</div>
+            <LeftNav view={view} setView={go} />
+            <main className="min-h-0 overflow-y-auto border-r border-slate/70 px-3 pb-8 pr-5 scrollbar-none min-[1200px]:px-5">
+              <div className="mx-auto w-full max-w-[1500px]">{page}</div>
             </main>
-            {showSide && <SidePanel docked />}
+            {showSide && (
+              <>
+                <SidePanel docked />
+                <div
+                  role="separator"
+                  aria-label="Resize queue panel"
+                  aria-orientation="vertical"
+                  className="absolute bottom-0 top-0 z-20 w-2 cursor-col-resize touch-none"
+                  style={{ right: queueWidth - 4 }}
+                  onPointerDown={(e) => {
+                    resizingQueue.current = true;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!resizingQueue.current) return;
+                    setQueueWidth(window.innerWidth - e.clientX);
+                  }}
+                  onPointerUp={(e) => {
+                    resizingQueue.current = false;
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  }}
+                />
+              </>
+            )}
           </div>
           <Deck />
         </div>

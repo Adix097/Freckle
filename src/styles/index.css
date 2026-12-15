@@ -3,17 +3,84 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #000000;
-  --color-graphite: #1a1a1a;
-  --color-slate: #2e2e2e;
-  --color-smoke: #757575;
-  --color-ash: #b3b3b3;
-  --color-bone: #f4f4f4;
+  --color-ink: #0a0c0b;
+  --color-graphite: #111412;
+  --color-slate: #242926;
+  --color-smoke: #858d88;
+  --color-ash: #bfc5c1;
+  --color-bone: #f1f3f1;
+  --color-serpent: #b6ed87;
+  --color-serpent-dim: #63854b;
+  --color-serpent-dark: #1e2d1c;
   --font-display: "Space Grotesk Variable", "Arial Black", sans-serif;
   --font-sans: "DM Sans Variable", system-ui, sans-serif;
 }
 
+.trail-feature {
+  animation: feature-reveal 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.trail-stage {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgb(91 131 82 / 0.14), transparent 58%),
+    linear-gradient(135deg, #101712, #0b100d 64%, #131a14);
+}
+
+.trail-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(174 223 135 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(174 223 135 / 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at center, black, transparent 82%);
+}
+
+.trail-progress {
+  filter: drop-shadow(0 0 5px rgb(182 237 135 / 0.65));
+  transition: stroke-dasharray 240ms linear;
+}
+
+.trail-progress-active {
+  animation: trail-glow 1.8s ease-in-out infinite alternate;
+}
+
+.trail-node-active {
+  animation: trail-node-breathe 2.4s ease-in-out infinite;
+}
+
 @layer base {
+  button,
+  [role="button"],
+  a,
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+
+  @keyframes trail-glow {
+    from { opacity: 0.72; }
+    to { opacity: 1; }
+  }
+
+  @keyframes trail-node-breathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(182 237 135 / 0.14); }
+    50% { box-shadow: 0 0 0 7px rgb(182 237 135 / 0.02); }
+  }
+
+  @keyframes feature-reveal {
+    from { opacity: 0; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   html,
   body {
     background: var(--color-ink);
@@ -39,6 +106,98 @@
 }
 
 @layer components {
+  .snake-line {
+    stroke-dasharray: 8 12;
+    animation: snake-travel 2.8s linear infinite;
+  }
+
+  .snake-eye {
+    transform-origin: center;
+    animation: snake-blink 5s steps(1) infinite;
+  }
+
+  .snake-active::before {
+    content: "";
+    position: absolute;
+    left: -12px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border: 2px solid var(--color-serpent);
+    border-radius: 999px;
+    transform: translateY(-50%);
+    box-shadow: 0 0 16px rgb(182 237 135 / 0.55);
+  }
+
+  .snake-active {
+    position: relative;
+  }
+
+  .coil-card {
+    transition:
+      border-color 180ms ease,
+      background 180ms ease,
+      transform 180ms ease;
+  }
+
+  .coil-card:hover {
+    border-color: var(--color-serpent-dim);
+    background: #151916;
+    transform: translateY(-3px);
+  }
+
+  .coil-card::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 18px;
+    height: 18px;
+    border-right: 1px solid rgb(142 223 168 / 0.45);
+    border-bottom: 1px solid rgb(142 223 168 / 0.45);
+    border-radius: 0 0 12px 0;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  .coil-card:hover::after {
+    opacity: 1;
+  }
+
+  @keyframes snake-travel {
+    to { stroke-dashoffset: -40; }
+  }
+
+  @keyframes snake-blink {
+    0%, 93%, 100% { transform: scaleY(1); }
+    94%, 96% { transform: scaleY(0.12); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .snake-line,
+    .snake-eye,
+    .trail-feature,
+    .trail-progress-active,
+    .trail-node-active {
+      animation: none;
+    }
+
+    .coil-card {
+      transition: none;
+    }
+  }
+
+  .app-backdrop {
+    background:
+      radial-gradient(ellipse at 62% 0%, rgb(43 72 46 / 0.16), transparent 44rem),
+      radial-gradient(ellipse at 0% 100%, rgb(48 73 43 / 0.1), transparent 38rem),
+      #080b09;
+  }
+
+  .scale-grid {
+    background: #111412;
+  }
+
   .engraved-surface {
     border: 1px solid var(--color-slate);
     background: var(--color-graphite);

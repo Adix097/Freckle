@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "@/features/player/store";
 import { useLibrary } from "@/features/library/library";
 import { fmt } from "@/lib/format";
@@ -32,6 +32,8 @@ export default function FullPlayer({
   const p = usePlayer();
   const openAdd = useLibrary((s) => s.openAdd);
   const [tab, setTab] = useState(0);
+  const [dragRotation, setDragRotation] = useState<number | null>(null);
+  const vinylRef = useRef<HTMLDivElement>(null);
   const song = p.queue[p.index];
   const frac = p.duration ? p.time / p.duration : 0;
   const songDetails = (
@@ -40,7 +42,7 @@ export default function FullPlayer({
         <div className="truncate text-lg font-semibold leading-snug">
           {song?.title}
         </div>
-        <div className="truncate text-sm text-smoke">
+        <div className="truncate text-sm text-ash">
           {p.error ? p.error : p.loading ? "Loading…" : song?.artist}
         </div>
       </div>
@@ -72,9 +74,16 @@ export default function FullPlayer({
     if (open && !song) onClose();
   }, [open, song]);
 
+  const pointerAngle = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = vinylRef.current!.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    return (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI;
+  };
+
   return (
     <div
-      className={`absolute inset-0 z-40 flex flex-col bg-[radial-gradient(ellipse_at_50%_16%,#202020_0%,#0b0b0b_48%,#000_100%)] px-5 pt-[env(safe-area-inset-top)] transition-all duration-300 ${open ? "translate-y-0" : "invisible translate-y-full"}`}
+      className={`absolute inset-0 z-40 flex flex-col bg-ink px-5 pt-[env(safe-area-inset-top)] transition-all duration-300 ${open ? "translate-y-0" : "invisible translate-y-full"}`}
     >
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate/70">
         <button
@@ -109,8 +118,31 @@ export default function FullPlayer({
         {tab === 0 && (
           <div className="flex w-full max-w-[400px] flex-col items-center gap-6">
             <div
-              className={`vinyl-surface relative grid aspect-square w-[min(78vw,38dvh,360px)] shrink-0 place-items-center rounded-full p-[10%] ${p.playing ? "animate-[spin_24s_linear_infinite]" : ""}`}
-              style={{ animationPlayState: p.playing ? "running" : "paused" }}
+              ref={vinylRef}
+              className={`vinyl-surface relative grid aspect-square w-[min(78vw,38dvh,360px)] shrink-0 cursor-grab touch-none place-items-center rounded-full p-[10%] active:cursor-grabbing ${p.playing && dragRotation === null ? "animate-[spin_24s_linear_infinite]" : ""}`}
+              style={
+                dragRotation === null
+                  ? { animationPlayState: p.playing ? "running" : "paused" }
+                  : { transform: `rotate(${dragRotation}deg)` }
+              }
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                vinylRef.current?.setAttribute(
+                  "data-drag-start",
+                  String(pointerAngle(e)),
+                );
+                setDragRotation(0);
+              }}
+              onPointerMove={(e) => {
+                if (dragRotation === null) return;
+                const start = Number(vinylRef.current?.getAttribute("data-drag-start") ?? 0);
+                setDragRotation(((pointerAngle(e) - start + 540) % 360) - 180);
+              }}
+              onPointerUp={(e) => {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+                setDragRotation(null);
+              }}
+              onPointerCancel={() => setDragRotation(null)}
             >
               <Cover
                 src={song?.cover ?? null}

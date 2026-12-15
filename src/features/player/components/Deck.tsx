@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { usePlayer } from "@/features/player/store";
 import { useUi } from "@/lib/ui";
 import { useMedia } from "@/hooks/useMedia";
@@ -22,16 +23,52 @@ import {
 
 export default function Deck() {
   const p = usePlayer();
+  const vinylRef = useRef<HTMLDivElement>(null);
+  const [dragRotation, setDragRotation] = useState<number | null>(null);
   const song = p.queue[p.index];
   const frac = p.duration ? p.time / p.duration : 0;
   const wide = useMedia("(min-width: 1024px)");
   const open = useUi((s) => (wide ? s.wide : s.narrow));
   const toggle = useUi((s) => s.toggle);
+  const pointerAngle = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = vinylRef.current!.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    return (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI;
+  };
+  const angleDelta = (next: number, start: number) =>
+    ((next - start + 540) % 360) - 180;
 
   return (
-    <footer className="grid h-full grid-cols-[minmax(0,1fr)_minmax(280px,1.5fr)_minmax(0,1fr)] items-center gap-5 border-t border-slate bg-ink px-5 min-[1200px]:px-8">
+    <footer className="grid h-full grid-cols-[minmax(0,1fr)_minmax(280px,1.5fr)_minmax(0,1fr)] items-center gap-5 border-t border-[#334334]/80 bg-[#080b09]/95 px-5 shadow-[0_-8px_32px_rgb(0_0_0/0.18)] min-[1200px]:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        <div className="relative grid size-14 shrink-0 place-items-center rounded-full border border-slate p-1">
+        <div
+          ref={vinylRef}
+          className="relative grid size-14 shrink-0 touch-none cursor-grab place-items-center rounded-full border border-slate p-1 active:cursor-grabbing"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            e.currentTarget.setAttribute(
+              "data-drag-start",
+              String(pointerAngle(e)),
+            );
+            setDragRotation(0);
+          }}
+          onPointerMove={(e) => {
+            if (dragRotation === null) return;
+            const start = Number(e.currentTarget.getAttribute("data-drag-start") ?? 0);
+            setDragRotation(angleDelta(pointerAngle(e), start));
+          }}
+          onPointerUp={(e) => {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+            setDragRotation(null);
+          }}
+          onPointerCancel={() => setDragRotation(null)}
+          style={
+            dragRotation !== null
+              ? { transform: `rotate(${dragRotation}deg)` }
+              : undefined
+          }
+        >
           <Cover
             src={song?.cover ?? null}
             className={`size-full animate-[spin_8s_linear_infinite] rounded-full ${p.playing ? "" : "[animation-play-state:paused]"}`}
@@ -68,7 +105,7 @@ export default function Deck() {
           <button
             onClick={p.toggle}
             aria-label={p.playing ? "Pause" : "Play"}
-            className="grid size-11 place-items-center rounded-full bg-bone text-ink hover:scale-105"
+            className="grid size-11 place-items-center rounded-full bg-serpent text-ink shadow-[0_0_22px_rgb(182_237_135/0.18)] transition-transform hover:scale-105"
           >
             {p.playing ? <PauseIcon /> : <PlayIcon />}
           </button>

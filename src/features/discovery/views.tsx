@@ -11,6 +11,7 @@ import { ask } from "@/lib/dialog";
 import type { Release } from "@/types";
 import SongRow, { Cover } from "@/components/shared/SongRow";
 import ClearButton from "@/components/shared/ClearButton";
+import { fmt } from "@/lib/format";
 import { HeartIcon, SearchIcon } from "@/components/shared/icons";
 
 type Tile = { key: string; name: string; art: ReactNode; onClick: () => void };
@@ -30,8 +31,26 @@ export function Home({
     loadReleases,
     loadRecent,
   } = useDiscovery();
-  const { queue, index, play } = usePlayer();
+  const { queue, index, play, time, duration, playing } = usePlayer();
   const current = queue[index]?.id;
+  const elapsedBefore = queue
+    .slice(0, index)
+    .reduce((sum, song) => sum + (song.duration ?? 0), 0);
+  const elapsedQueue = elapsedBefore + time;
+  const totalQueue = queue.reduce(
+    (sum, song) => sum + (song.duration ?? 0),
+    0,
+  );
+  const remainingQueue = Math.max(0, totalQueue - elapsedQueue);
+  const windowSize = 5;
+  const start = queue.length
+    ? Math.max(0, Math.min(index - 2, queue.length - windowSize))
+    : 0;
+  const trailQueue = queue.slice(start, start + windowSize);
+  const trackProgress = duration > 0 ? Math.min(1, time / duration) : 0;
+  const trailProgress = trailQueue.length
+    ? Math.min(1, Math.max(0, (index - start + trackProgress) / trailQueue.length))
+    : 0;
   const playlists = useLibrary((s) => s.playlists);
   const pins = usePins((s) => s.items);
   const { openArtist } = useNav();
@@ -94,16 +113,104 @@ export function Home({
   }
 
   return (
-    <div className="space-y-8 pt-5 min-[900px]:pt-7">
+    <div className="space-y-8 pb-3 pt-7">
+      <section className="trail-feature overflow-hidden border-y border-slate/70 py-5">
+        <div className="mb-4 flex items-end justify-between">
+          <div>
+            <p className="micro-label mb-1 text-serpent">A-side / listening trail</p>
+            <h1 className="font-display text-[clamp(1.7rem,3vw,2.7rem)] font-bold leading-tight tracking-[-0.055em]">
+              {queue[index]?.title ?? "Choose the next track"}
+            </h1>
+            {queue[index]?.artist && (
+              <p className="mt-1 text-sm text-ash">{queue[index].artist}</p>
+            )}
+          </div>
+          {queue[index] && (
+            <div className="text-right">
+              <span className="micro-label block text-smoke">
+                {index + 1}/{queue.length} in queue
+              </span>
+              <span className="mt-1 block font-display text-xs tabular-nums text-bone">
+                {fmt(totalQueue)} total · {fmt(remainingQueue)} left
+              </span>
+            </div>
+          )}
+        </div>
+        {trailQueue.length > 0 ? (
+          <div className="trail-stage relative h-60 overflow-hidden rounded-lg border border-slate/60 px-3">
+            <svg
+              className="absolute inset-x-3 top-3 h-40 w-[calc(100%-1.5rem)]"
+              viewBox="0 0 1000 128"
+              preserveAspectRatio="none"
+              fill="none"
+              aria-hidden
+            >
+              <path
+                d="M40 72C170 72 170 24 300 24C430 24 430 104 560 104C690 104 690 34 820 34C900 34 920 72 970 72"
+                stroke="#263b2b"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+              <path
+                className={playing ? "trail-progress trail-progress-active" : "trail-progress"}
+                d="M40 72C170 72 170 24 300 24C430 24 430 104 560 104C690 104 690 34 820 34C900 34 920 72 970 72"
+                pathLength="100"
+                stroke="#b6ed87"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={`${trailProgress * 100} 100`}
+              />
+            </svg>
+            <div className="absolute inset-0">
+              {trailQueue.map((song, i) => (
+                <button
+                  key={song.id}
+                  onClick={() => play(song, queue)}
+                  className="group absolute flex w-[19%] max-w-[180px] -translate-x-1/2 flex-col items-center"
+                  style={{
+                    left: `${10 + i * 20}%`,
+                    top: [84, 24, 132, 36, 84][i],
+                  }}
+                  aria-label={`Play ${song.title}`}
+                >
+                  <Cover
+                    src={song.cover}
+                    className={`size-16 rounded-full border-[3px] bg-graphite shadow-[0_10px_30px_rgb(0_0_0/0.75)] transition-all group-hover:scale-105 ${song.id === current ? "trail-node-active border-serpent ring-4 ring-serpent/15" : start + i < index ? "border-slate opacity-55" : "border-bone/70"}`}
+                  />
+                  <span
+                    className={`mt-2 max-w-full rounded-md bg-[#0d100e]/95 px-2 py-1 text-center text-[11px] font-semibold leading-4 ${
+                      song.id === current ? "text-bone" : "text-ash"
+                    }`}
+                  >
+                    <span className="block truncate">{song.title}</span>
+                    {song.id === current && (
+                      <span className="block text-[9px] font-bold uppercase tracking-[0.12em] text-serpent">
+                        Now playing
+                      </span>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="py-7 text-sm text-smoke">
+            Play a track and it will appear along this trail.
+          </p>
+        )}
+      </section>
       {tiles.length > 0 && (
         <>
-          <h2 className="section-heading mb-4">Pinned playlists</h2>
+          <div className="mb-4 flex items-end justify-between">
+            <h2 className="section-heading">Pinned</h2>
+            <span className="micro-label">{tiles.length} saved</span>
+          </div>
           <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
             {tiles.map((t) => (
               <button
                 key={t.key}
                 onClick={t.onClick}
-                className="group flex min-h-32 flex-col items-start justify-between rounded-2xl border border-slate bg-graphite p-4 text-left transition-colors hover:bg-slate"
+                className="coil-card relative group flex min-h-28 flex-col items-start justify-between rounded-lg border border-slate/80 bg-graphite p-4 text-left"
               >
                 <span className="grid size-12 place-items-center overflow-hidden rounded-xl border border-slate/70 bg-ink/50">
                   {t.art}
@@ -128,7 +235,7 @@ export function Home({
             <button
               key={r.browseId}
               onClick={() => onOpen(r)}
-              className="group w-40 shrink-0 rounded-2xl border border-slate bg-graphite p-2 text-left transition-colors hover:bg-slate min-[900px]:w-48"
+              className="coil-card relative group w-40 shrink-0 rounded-lg border border-slate/80 bg-graphite p-2 text-left min-[900px]:w-48"
             >
               <Cover
                 src={r.cover}
@@ -262,7 +369,7 @@ export function Dig() {
                     setQuery(`${g} songs`);
                     run();
                   }}
-                  className="group flex h-24 items-end rounded-2xl border border-slate bg-graphite p-4 text-left font-display text-sm font-semibold tracking-wide transition-colors hover:bg-slate"
+                  className="group flex h-24 items-end rounded-lg border border-slate/80 bg-graphite p-4 text-left font-display text-sm font-semibold tracking-wide transition-colors hover:border-serpent-dim"
                 >
                   <span>{g}</span>
                 </button>

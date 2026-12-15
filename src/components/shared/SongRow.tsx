@@ -45,7 +45,7 @@ export default function SongRow({
   const open = useSongMenu((s) => s.open);
   return (
     <div
-      className={`group flex items-center gap-1 rounded-xl border border-transparent pr-1 transition-colors hover:border-slate hover:bg-graphite ${active ? "border-slate bg-graphite" : ""}`}
+      className={`group flex items-center gap-1 rounded-[14px] border border-transparent pr-1 transition-colors hover:border-slate/80 hover:bg-graphite/70 ${active ? "border-serpent-dim/50 bg-serpent-dark/35" : ""}`}
     >
       <button
         onClick={onClick}
