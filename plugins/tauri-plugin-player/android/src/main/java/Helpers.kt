@@ -3,6 +3,7 @@ package com.plugin.player
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -20,6 +21,10 @@ object Streams {
 
     private val cache = ConcurrentHashMap<String, Entry>()
     private var ready = false
+
+    fun forget(id: String) {
+        cache.remove(id)
+    }
 
     @Synchronized
     private fun init() {
@@ -52,7 +57,9 @@ object Streams {
                 cache[id] = Entry(best.content, System.currentTimeMillis())
                 return best.content
             } catch (e: Exception) {
+                Log.w("FreckleStream", "resolve $id failed: ${e.javaClass.simpleName}: ${e.message}")
                 last = e
+                try { Thread.sleep(400) } catch (_: InterruptedException) {}
             }
         }
         throw last ?: Exception("Could not resolve stream")

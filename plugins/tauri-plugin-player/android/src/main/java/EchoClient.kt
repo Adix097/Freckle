@@ -99,6 +99,7 @@ class EchoClient(private val player: Player) {
         override fun onPlayerError(error: PlaybackException) {
             if (!active) return
             Log.w(tag, "player error: ${error.errorCodeName}")
+            player.currentMediaItem?.mediaId?.let { Streams.forget(it) }
             loadedEid = null
             holdLoadUntil = System.currentTimeMillis() + 3000
         }

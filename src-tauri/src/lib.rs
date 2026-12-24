@@ -20,6 +20,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             yt::search,
             yt::resolve,
+            yt::update_ytdlp,
             ytm::search_songs,
             db::library_get,
             db::toggle_like,
