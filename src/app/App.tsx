@@ -1,3 +1,4 @@
+import { maintain } from "@/lib/maintenance";
 import { useEffect, useRef, useState } from "react";
 import type { View } from "@/types";
 import { useAuth } from "@/features/auth/auth";
@@ -62,6 +63,7 @@ function Shell() {
     useLibrary.getState().load();
     useProfile.getState().load();
     useEcho.getState().resume();
+    maintain();
     return () => {
       usePlayer.getState().stop();
     };

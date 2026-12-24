@@ -2,9 +2,11 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useDiscovery } from "@/features/discovery/discovery";
 import { recordMany, type Played } from "@/features/player/history";
+import { notify } from "@/lib/notify";
 import type { Song } from "@/types";
 
 const isAndroid = /Android/i.test(navigator.userAgent);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const native = (cmd: string, args?: object) =>
@@ -113,20 +115,51 @@ function desktop(set: Set, get: Get): Engine {
   let loadedKey: string | null = null;
   let cooldown = 0;
   let warmed = "";
+  let fails = 0;
+  const retried = new Set<string>();
   const urls = new Map<string, { url: string; at: number }>();
 
-  const urlFor = async (id: string) => {
-    const hit = urls.get(id);
-    if (hit && Date.now() - hit.at < 30 * 60_000) return hit.url;
-    const url = await invoke<string>("resolve", { id });
-    urls.set(id, { url, at: Date.now() });
-    if (urls.size > 6) urls.delete(urls.keys().next().value as string);
-    return url;
+  const urlFor = async (id: string, fresh = false) => {
+    if (!fresh) {
+      const hit = urls.get(id);
+      if (hit && Date.now() - hit.at < 30 * 60_000) return hit.url;
+    }
+    let last: unknown;
+    for (let a = 0; a < 2; a++) {
+      try {
+        const url = await invoke<string>("resolve", { id });
+        urls.set(id, { url, at: Date.now() });
+        if (urls.size > 6) urls.delete(urls.keys().next().value as string);
+        return url;
+      } catch (e) {
+        last = e;
+        await sleep(500);
+      }
+    }
+    throw last;
+  };
+
+  const giveUp = (song: Song, why: unknown) => {
+    fails++;
+    set({ loading: false, error: String(why).replace(/^Error:\s*/, "") });
+    const { index, queue, inRoom } = get();
+    if (!inRoom && fails < 3 && index + 1 < queue.length) {
+      notify(`Couldn't play “${song.title}”. Skipped.`);
+      void load(index + 1);
+    } else {
+      notify(`Couldn't play “${song.title}”.`);
+      audio.pause();
+    }
   };
 
   const load = async (
     i: number,
-    opts?: { start?: () => number; play?: boolean; key?: string | null },
+    opts?: {
+      start?: () => number;
+      play?: boolean;
+      key?: string | null;
+      fresh?: boolean;
+    },
   ) => {
     const song = get().queue[i];
     if (!song) return;
@@ -141,7 +174,7 @@ function desktop(set: Set, get: Get): Engine {
       duration: song.duration ?? 0,
     });
     try {
-      const url = await urlFor(song.id);
+      const url = await urlFor(song.id, opts?.fresh);
       if (mine !== token) return;
       audio.src = url;
       if (key) {
@@ -181,7 +214,7 @@ function desktop(set: Set, get: Get): Engine {
         });
       }
     } catch (e) {
-      if (mine === token) set({ loading: false, error: String(e) });
+      if (mine === token) giveUp(song, e);
     }
   };
 
@@ -204,6 +237,28 @@ function desktop(set: Set, get: Get): Engine {
   });
   audio.addEventListener("play", () => set({ playing: true }));
   audio.addEventListener("pause", () => set({ playing: false }));
+  audio.addEventListener("playing", () => {
+    fails = 0;
+    retried.clear();
+  });
+  audio.addEventListener("error", () => {
+    const { index, queue } = get();
+    const song = queue[index];
+    if (!song || !audio.getAttribute("src")) return;
+    if (!retried.has(song.id)) {
+      retried.add(song.id);
+      urls.delete(song.id);
+      const at = audio.currentTime;
+      void load(index, {
+        start: () => at,
+        play: true,
+        key: loadedKey,
+        fresh: true,
+      });
+      return;
+    }
+    giveUp(song, audio.error?.message || "The audio stream failed");
+  });
   audio.addEventListener("ended", () => {
     if (get().repeat === "one") {
       audio.currentTime = 0;
@@ -226,6 +281,7 @@ function desktop(set: Set, get: Get): Engine {
       const q = list ?? [song];
       set({ queue: q });
       loadedKey = null;
+      fails = 0;
       load(
         Math.max(
           0,
@@ -235,6 +291,7 @@ function desktop(set: Set, get: Get): Engine {
     },
     jump: (i) => {
       loadedKey = null;
+      fails = 0;
       load(i);
     },
     toggle: () => {
@@ -309,6 +366,7 @@ function desktop(set: Set, get: Get): Engine {
 function android(set: Set, get: Get): Engine {
   let hold = 0;
   let draining = false;
+  let lastFail = 0;
   let curKey: string | null = null;
   let readyKey: string | null = null;
   let sig = "";
@@ -334,6 +392,11 @@ function android(set: Set, get: Get): Engine {
     if (document.hidden) return;
     try {
       const s = await native("state");
+      if (s.failAt && s.failAt !== lastFail) {
+        if (Date.now() - s.failAt < 20_000)
+          notify(`Couldn't play “${s.failTitle || "that song"}”. Skipped.`);
+        lastFail = s.failAt;
+      }
       if (
         s.connected &&
         s.count &&

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
@@ -24,6 +25,7 @@ class PlaybackService : MediaSessionService() {
     private var exo: ExoPlayer? = null
     private var echo: EchoClient? = null
     private val handler = Handler(Looper.getMainLooper())
+    private val attempts = HashMap<String, Int>()
     private var lastId = ""
     private var lastAt = 0L
 
@@ -48,6 +50,8 @@ class PlaybackService : MediaSessionService() {
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(UA)
             .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(25_000)
         val resolver = object : ResolvingDataSource.Resolver {
             override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
                 if (dataSpec.uri.scheme != "freckle") return dataSpec
@@ -82,11 +86,39 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) player.currentMediaItem?.let { log(it) }
+                if (isPlaying) {
+                    player.currentMediaItem?.let {
+                        attempts.remove(it.mediaId)
+                        log(it)
+                    }
+                }
                 if (echo?.active != true) Store.saveQueue(this@PlaybackService, player)
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                if (echo?.active == true) return
+                val item = player.currentMediaItem
+                val id = item?.mediaId.orEmpty()
+                val n = (attempts[id] ?: 0) + 1
+                Log.w("FreckleStream", "error ${error.errorCodeName} on $id (try $n): ${error.cause?.message ?: error.message}")
+                if (id.isNotEmpty()) Streams.forget(id)
+                if (id.isNotEmpty() && n <= 2) {
+                    attempts[id] = n
+                    val index = player.currentMediaItemIndex
+                    val pos = player.currentPosition.coerceAtLeast(0)
+                    handler.postDelayed({
+                        if (player.currentMediaItem?.mediaId == id) {
+                            player.seekTo(index, pos)
+                            player.prepare()
+                            player.play()
+                        }
+                    }, 600L * n)
+                    return
+                }
+                attempts.remove(id)
+                Diag.failTitle = item?.mediaMetadata?.title?.toString().orEmpty()
+                Diag.failMsg = error.errorCodeName
+                Diag.failAt = System.currentTimeMillis()
                 if (player.hasNextMediaItem()) {
                     player.seekToNextMediaItem()
                     player.prepare()

@@ -229,6 +229,8 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
                 r.put("count", c.mediaItemCount)
         r.put("repeat", c.repeatMode)
                 r.put("error", lastError)
+        r.put("failTitle", Diag.failTitle)
+        r.put("failAt", Diag.failAt)
                 invoke.resolve(r)
             }
 
